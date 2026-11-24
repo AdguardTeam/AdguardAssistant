@@ -29,7 +29,7 @@ leaving the current page. The assistant is published as an npm package
 ## Technical Context
 
 - **Language/Version**: JavaScript (ES modules, transpiled via Babel),
-  Node.js ≥ 22.12
+  Node.js ≥ 22.23.5
 - **Package Manager**: pnpm v10
 - **Primary Dependencies**: None (zero runtime dependencies). Build-time
   dependencies include Webpack 5, Babel, LESS.

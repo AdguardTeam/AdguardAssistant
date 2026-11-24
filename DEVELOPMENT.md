@@ -27,10 +27,10 @@
 
 Before you start, make sure you have the following tools installed:
 
-| Tool     | Version         | How to check |
-| -------- | --------------- | ------------ |
-| Node.js  | 22.12 or later  | `node -v`    |
-| pnpm     | >=10.33.4 <11   | `pnpm -v`    |
+| Tool     | Version          | How to check |
+| -------- | ---------------- | ------------ |
+| Node.js  | 22.23.5 or later | `node -v`    |
+| pnpm     | >=10.33.4 <11    | `pnpm -v`    |
 
 The assistant has **zero runtime dependencies**. All dependencies are
 build-time only — Webpack 5, Babel, LESS, and testing tools (QUnit +
@@ -365,9 +365,9 @@ corepack prepare pnpm@10 --activate
 
 ### `ERR_OSSL_EVP_UNSUPPORTED` on newer Node.js versions
 
-If you see OpenSSL errors during build, ensure you're using Node.js 22.x.
-The project is tested against Node.js 22 and may not work with older
-versions.
+If you see OpenSSL errors during build, ensure you're using Node.js 22.23.5
+or later. The project is tested against Node.js 22.23.5 and may not work with
+older versions.
 
 ## Additional Resources
 

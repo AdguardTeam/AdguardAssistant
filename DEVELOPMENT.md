@@ -373,11 +373,6 @@ corepack prepare pnpm@10 --activate
 If you see OpenSSL errors during build, check your Node.js version against
 the requirement in [Prerequisites](#prerequisites).
 
-In CI, the build stages run on Node.js 22.23.5 (`adguard/node-ssh:22.23--0`),
-while the test stage runs on Node.js 22.21.1
-(`adguard/puppeteer-runner:22.21.1--24.35.0--0` in the `Dockerfile`), because
-no puppeteer-runner tag with Node.js 22.23.x exists yet.
-
 ## Additional Resources
 
 - [README.md](./README.md) — Project overview, usage, and installation

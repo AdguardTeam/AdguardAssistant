@@ -27,10 +27,14 @@
 
 Before you start, make sure you have the following tools installed:
 
-| Tool     | Version          | How to check |
-| -------- | ---------------- | ------------ |
-| Node.js  | 22.23.5 or later | `node -v`    |
-| pnpm     | >=10.33.4 <11    | `pnpm -v`    |
+| Tool    | Version                         | How to check |
+| ------- | ------------------------------- | ------------ |
+| Node.js | 22.23.5+, 24.22.1+, or 26.12.1+ | `node -v`    |
+| pnpm    | >=10.33.4 <11                   | `pnpm -v`    |
+
+`engines.node` is `^22.23.5 || ^24.22.1 || >=26.12.1`: the first release of
+each line that carries the Brotli fix for CVE-2026-111497. Earlier 24.x and
+26.x releases are still affected.
 
 The assistant has **zero runtime dependencies**. All dependencies are
 build-time only — Webpack 5, Babel, LESS, and testing tools (QUnit +
@@ -365,9 +369,13 @@ corepack prepare pnpm@10 --activate
 
 ### `ERR_OSSL_EVP_UNSUPPORTED` on newer Node.js versions
 
-If you see OpenSSL errors during build, ensure you're using Node.js 22.23.5
-or later. The project is tested against Node.js 22.23.5 and may not work with
-older versions.
+If you see OpenSSL errors during build, check your Node.js version against
+the requirement in [Prerequisites](#prerequisites).
+
+In CI, the build stages run on Node.js 22.23.5 (`adguard/node-ssh:22.23`),
+while the test stage runs on Node.js 22.21.1
+(`adguard/puppeteer-runner:22.21.1--24.35.0--0` in the `Dockerfile`), because
+no puppeteer-runner tag with Node.js 22.23.x exists yet.
 
 ## Additional Resources
 

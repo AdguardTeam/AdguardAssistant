@@ -13,9 +13,10 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 
 ### Changed
 
-- Raised the minimum Node.js version in `engines` to 22.23.5, which
-  requires a runtime with the Brotli fix (CVE-2026-111497) and is a
-  breaking change for consumers on older versions (AG-62653).
+- Raised the minimum Node.js version in `engines` to
+  `^22.23.5 || ^24.22.1 || >=26.12.1`, the first release of each line with
+  the Brotli fix (CVE-2026-111497). This is a breaking change for consumers
+  on earlier versions (AG-62653).
 
 ### Deprecated
 

@@ -27,10 +27,15 @@
 
 Before you start, make sure you have the following tools installed:
 
-| Tool     | Version         | How to check |
-| -------- | --------------- | ------------ |
-| Node.js  | 22.12 or later  | `node -v`    |
-| pnpm     | >=10.33.4 <11   | `pnpm -v`    |
+| Tool    | Version                         | How to check |
+| ------- | ------------------------------- | ------------ |
+| Node.js | 22.23.5+, 24.22.1+, or 26.12.1+ | `node -v`    |
+| pnpm    | >=10.33.4 <11                   | `pnpm -v`    |
+
+`engines.node` is `^22.23.5 || ^24.22.1 || >=26.12.1` to require the
+Brotli fix for CVE-2026-111497. The first fixed releases are 22.23.4,
+24.22.1, and 26.12.1. The 22.x requirement uses 22.23.5, a later security
+release.
 
 The assistant has **zero runtime dependencies**. All dependencies are
 build-time only — Webpack 5, Babel, LESS, and testing tools (QUnit +
@@ -365,9 +370,8 @@ corepack prepare pnpm@10 --activate
 
 ### `ERR_OSSL_EVP_UNSUPPORTED` on newer Node.js versions
 
-If you see OpenSSL errors during build, ensure you're using Node.js 22.x.
-The project is tested against Node.js 22 and may not work with older
-versions.
+If you see OpenSSL errors during build, check your Node.js version against
+the requirement in [Prerequisites](#prerequisites).
 
 ## Additional Resources
 

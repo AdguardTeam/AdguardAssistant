@@ -27,6 +27,10 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 
 ### Security
 
+- The userscript metadata now declares a `@grant` for each AdGuard API
+  function it uses. CoreLibs will give these functions only to a script that
+  declares them (AG-63107).
+
 ## [4.4.17] - 2026-11-24
 
 ### Security

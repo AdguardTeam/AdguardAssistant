@@ -18,8 +18,7 @@ const getGrants = () => metaTemplate
     .map((match) => match[1]);
 
 test('Grants every AdGuard API function the assistant uses', (assert) => {
-    // CoreLibs gives an ADG_* function only to a script with
-    // `@namespace adguard` and the matching `@grant` (AG-63107).
+    // Newer CoreLibs versions require the grants (AG-63107).
     const grants = getGrants();
     const used = Object.keys(gm).filter((key) => key.startsWith('ADG_'));
 

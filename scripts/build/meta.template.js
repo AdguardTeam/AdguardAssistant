@@ -34,5 +34,10 @@
 // @grant   GM_getResourceText
 // @grant   GM_addStyle
 // @grant   property:settings
+// @grant   ADG_addRule
+// @grant   ADG_changeFilteringState
+// @grant   ADG_isFiltered
+// @grant   ADG_sendAbuse
+// @grant   ADG_temporaryDontBlock
 // @run-at document-start
 // ==/UserScript==

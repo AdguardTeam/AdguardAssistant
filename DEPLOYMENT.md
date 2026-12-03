@@ -10,6 +10,7 @@ Production deployment reference for AdGuard Assistant artifacts.
 - [Environment Variables](#environment-variables)
 - [Infrastructure Dependencies](#infrastructure-dependencies)
 - [External Integrations](#external-integrations)
+- [Cutting A Release](#cutting-a-release)
 - [Re-running A Release](#re-running-a-release)
 - [Rolling Back A Bad Release](#rolling-back-a-bad-release)
 - [Error Reporting](#error-reporting)
@@ -29,9 +30,10 @@ Deployment is handled by GitHub Actions:
    for the entered tag. The Actions run list shows the requested tag in the
    run name (for example, `Prepare release v4.4.14-beta.0`).
 2. **Publish release** (`publish-release.yml`) — runs when the release PR is
-   merged (or manually with a `ref` input). It tags the merge commit from
-   CHANGELOG.md, injects the version into `package.json`, builds and tests in
-   Docker, then deploys according to the tag:
+   merged (or manually with a `ref` input). It takes the version from the
+   first version heading below `[Unreleased]` in CHANGELOG.md, tags the merge
+   commit with it, injects the version into `package.json`, builds and tests
+   in Docker, then deploys according to the tag:
 
 | Job                  | Beta tag (`v4.4.14-beta.0`)                        | Stable tag (`v4.4.14`)                                      |
 | -------------------- | -------------------------------------------------- | ----------------------------------------------------------- |
@@ -47,9 +49,12 @@ touches the beta channel.
 
 Deployment jobs are approval-gated: the `beta-static`, `production-static`,
 and `npm` environments carry required reviewers (the extensions team), so a
-release pauses at each gate until it is approved. This replaces the manual
-trigger of the legacy Bamboo deployment projects for `userscripts.adtidy.org`
-and `npmjs`. The environments and their reviewers are managed as code in
+release pauses at each gate until it is approved. The environments have
+`prevent_self_review` enabled: the person who started the run (merged the
+release PR or dispatched the workflow) cannot approve its gates, so another
+member of the team has to. This replaces the manual trigger of the legacy
+Bamboo deployment projects for `userscripts.adtidy.org` and `npmjs`. The
+environments and their reviewers are managed as code in
 `terraform-github` (see `team_extensions.tf` in
 https://github.com/AdGuardSoftwareLimited/terraform-github).
 
@@ -70,11 +75,13 @@ The exact URL templates are defined in
 [`scripts/build/meta.settings.js`](./scripts/build/meta.settings.js) and
 rendered into the userscript metadata by `scripts/build/meta.template.js` at
 build time — change the paths there (then release) rather than editing this
-document. With the current settings the URLs take the shape
-`https://userscripts.adtidy.org/<channel>/assistant/<version>/assistant.user.js`
-and `...assistant.meta.js`. The dev-channel distribution via GitHub Pages
-(`https://AdguardTeam.github.io/AdguardAssistant/...`) is unchanged by this
-pipeline and not part of releases.
+document. With the current settings the URLs are
+`https://userscripts.adtidy.org/<channel>/assistant/4.3/assistant.user.js`
+and `.../assistant.meta.js`, where `<channel>` is `beta` or `release`. The
+`4.3` segment is fixed and does not follow the release version: every release
+overwrites the files at the same URL. The dev-channel distribution via GitHub
+Pages (`https://AdguardTeam.github.io/AdguardAssistant/...`) is unchanged by
+this pipeline and not part of releases.
 
 ## Deployment Artifacts
 
@@ -128,10 +135,11 @@ The userscript runs entirely in the browser page context.
   trusted publishing (`--access public --tag latest`).
 - **Public mirror**: `AdguardTeam/AdguardAssistant` receives mirrored code,
   tags, and GitHub Releases; its workflows are disabled by the mirror job.
-- **Runners**: all jobs run on self-hosted `team-extensions` runners; builds
-  run inside the multi-stage `Dockerfile`. The base image tags are
-  authoritative in the `Dockerfile` (`FROM` lines) — keep them in sync with
-  the lockfile.
+- **Runners**: jobs run on self-hosted `team-extensions` runners, except the
+  npm publish job, which the shared `deploy-to-npm.yml` runs on a
+  GitHub-hosted `ubuntu-latest` runner. Builds run inside the multi-stage
+  `Dockerfile`. The base image tags are authoritative in the `Dockerfile`
+  (`FROM` lines) — keep them in sync with the lockfile.
 
 ### Prerequisites For The First Release
 
@@ -171,6 +179,69 @@ after the userscript is already deployed:
 - **Slack**: success/failure notifications are posted to
   `#adguard-extension-vcs`.
 
+## Cutting A Release
+
+The examples use `v4.4.18` and PR number `20`.
+
+1. Start **Prepare release** with the tag: Actions → *Prepare release* →
+   *Run workflow*, or from the command line:
+
+   ```bash
+   gh workflow run prepare-release.yml -f tag=v4.4.18
+   ```
+
+   The release bot opens a `Release v4.4.18` PR from the
+   `release-bump/v4.4.18` branch. The PR changes only CHANGELOG.md.
+2. Wait for the PR checks and get one approval.
+3. Squash-merge the PR with the title `Release v4.4.18`. An organization
+   ruleset rejects commit messages that contain a `#N` reference, so the
+   default title that `gh pr merge` generates (`Release v4.4.18 (#20)`) fails.
+   Set the title explicitly:
+
+   ```bash
+   gh pr merge 20 --squash --subject "Release v4.4.18" --body ""
+   ```
+
+   In the web UI, remove `(#20)` from the title if GitHub adds it.
+4. The merge starts **Publish release**. Ask another member of the extensions
+   team to approve the deployment gates of the run: `production-static` and
+   `npm` for a stable tag, `beta-static` for a beta tag. You cannot approve
+   the gates of a run you started.
+5. Check the result when the run is green:
+
+   - The live metadata shows the new `@version` (replace `release` with
+     `beta` for a beta tag):
+
+     ```bash
+     curl -s https://userscripts.adtidy.org/release/assistant/4.3/assistant.meta.js | grep @version
+     ```
+
+   - For a stable tag, `npm view @adguard/assistant dist-tags` shows the new
+     version as `latest`. The registry can take a few minutes to show a
+     version after the `deploy-npm` job succeeds.
+   - The public mirror has the GitHub Release:
+     https://github.com/AdguardTeam/AdguardAssistant/releases.
+
+### Releasing To Both Channels
+
+A tag deploys to one channel, so a change that must reach both channels
+takes two releases:
+
+- Release them one after another. Both release PRs move the same
+  `[Unreleased]` section, so start **Prepare release** for the second tag
+  only after the first release PR is merged.
+- Release the beta first (`v4.4.18-beta.0`), then the stable (`v4.4.18`).
+  Each release puts its section at the top of CHANGELOG.md, so this order
+  leaves the stable section above the beta one.
+- The first release of the pair takes the `[Unreleased]` entries. The
+  CHANGELOG.md section and the GitHub Release description of the second one
+  are empty.
+- Do not reorder the version sections in a release PR. **Publish release**
+  publishes the first version heading below `[Unreleased]`, so a release PR
+  with another version on top publishes that version again.
+- The two **Publish release** runs do not overlap: the second run stays
+  `pending` until the first one finishes.
+
 ## Re-running A Release
 
 - **Failed publish pipeline**: Actions → *Publish release* → *Run workflow*
@@ -199,8 +270,11 @@ after the userscript is already deployed:
 
 - **Userscript channel**: re-run the previous release's `deploy-static` job
   from the previous run page (within the artifact retention window), or
-  re-dispatch *Publish release* with the previous tag as `ref` — note that
-  this force-moves the newer tag to the older commit.
+  re-dispatch *Publish release* with the previous tag as `ref`. The version
+  is read from CHANGELOG.md at that tag, so the run rebuilds and deploys the
+  previous version and leaves the newer tag in place. For a stable tag the
+  `deploy-npm` job of that run fails with `EPUBLISHCONFLICT`, because the
+  version is already on npm.
 - **npm**: `npm deprecate @adguard/assistant@<bad-version> "…"` and publish a
   fixed version if needed.
 - **GitHub Release**: edit or unpublish the release on the public mirror

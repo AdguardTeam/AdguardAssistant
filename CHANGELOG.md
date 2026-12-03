@@ -21,6 +21,8 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 
 ### Security
 
+## [4.4.18-beta.0] - 2026-12-03
+
 ## [4.4.18] - 2026-12-03
 
 ### Changed
@@ -149,7 +151,8 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 [AdguardForMac#1246]: https://github.com/AdguardTeam/AdguardForMac/issues/1246
 
 [#448]: https://github.com/AdguardTeam/AdguardAssistant/issues/448
-[Unreleased]: https://github.com/AdguardTeam/AdguardAssistant/compare/v4.4.18...HEAD
+[Unreleased]: https://github.com/AdguardTeam/AdguardAssistant/compare/v4.4.18-beta.0...HEAD
+[4.4.18-beta.0]: https://github.com/AdguardTeam/AdguardAssistant/compare/v4.4.18...v4.4.18-beta.0
 [4.4.18]: https://github.com/AdguardTeam/AdguardAssistant/compare/v4.4.17...v4.4.18
 [4.4.17]: https://github.com/AdguardTeam/AdguardAssistant/compare/v4.4.16...v4.4.17
 [4.4.16]: https://github.com/AdguardTeam/AdguardAssistant/compare/v4.4.16-beta.0...v4.4.16

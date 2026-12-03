@@ -45,7 +45,8 @@ The job inputs (module names, environments, npm tags) are authoritative in
 [`publish-release.yml`](./.github/workflows/publish-release.yml); the table
 above summarizes the current wiring. The two channels are mutually exclusive:
 a beta tag never touches the release channel or npm, and a stable tag never
-touches the beta channel.
+touches the beta channel. For this reason a stable release always goes
+together with a beta release — see [Cutting A Release](#cutting-a-release).
 
 Deployment jobs are approval-gated: the `beta-static`, `production-static`,
 and `npm` environments carry required reviewers (the extensions team), so a
@@ -181,6 +182,13 @@ after the userscript is already deployed:
 
 ## Cutting A Release
 
+> **Important**: a stable release always goes together with a beta release
+> of the same version. A stable tag does not update the beta channel, so
+> without the beta release the beta channel stays on an older version.
+> Release the beta first (`v4.4.18-beta.0`), then the stable (`v4.4.18`):
+> go through the steps below for each tag, one after the other. See
+> [Beta And Stable Pair](#beta-and-stable-pair) for the details.
+
 The examples use `v4.4.18` and PR number `20`.
 
 1. Start **Prepare release** with the tag: Actions → *Prepare release* →
@@ -222,20 +230,19 @@ The examples use `v4.4.18` and PR number `20`.
    - The public mirror has the GitHub Release:
      https://github.com/AdguardTeam/AdguardAssistant/releases.
 
-### Releasing To Both Channels
+### Beta And Stable Pair
 
-A tag deploys to one channel, so a change that must reach both channels
-takes two releases:
+A tag deploys to one channel, so every stable release takes two releases:
+the beta, then the stable.
 
-- Release them one after another. Both release PRs move the same
-  `[Unreleased]` section, so start **Prepare release** for the second tag
-  only after the first release PR is merged.
-- Release the beta first (`v4.4.18-beta.0`), then the stable (`v4.4.18`).
-  Each release puts its section at the top of CHANGELOG.md, so this order
-  leaves the stable section above the beta one.
-- The first release of the pair takes the `[Unreleased]` entries. The
-  CHANGELOG.md section and the GitHub Release description of the second one
-  are empty.
+- Release them one after the other. Both release PRs move the same
+  `[Unreleased]` section, so start **Prepare release** for the stable tag
+  only after the beta release PR is merged.
+- The beta goes first because each release puts its section at the top of
+  CHANGELOG.md: this order leaves the stable section above the beta one.
+- The beta release takes the `[Unreleased]` entries. The CHANGELOG.md
+  section and the GitHub Release description of the stable release are
+  empty.
 - Do not reorder the version sections in a release PR. **Publish release**
   publishes the first version heading below `[Unreleased]`, so a release PR
   with another version on top publishes that version again.

@@ -13,14 +13,6 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 
 ### Changed
 
-- Raised the minimum Node.js version in `engines` to
-  `^22.23.5 || ^24.22.1 || >=26.12.1` to require the Brotli fix
-  (CVE-2026-111497). The first fixed releases are 22.23.4, 24.22.1, and
-  26.12.1. The 22.x requirement uses 22.23.5, a later security release
-  (AG-62653). This is a breaking change for consumers on earlier versions.
-- Added the grants necessary for compatibility with newer CoreLibs versions
-  (AG-63107).
-
 ### Deprecated
 
 ### Removed
@@ -28,6 +20,18 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 ### Fixed
 
 ### Security
+
+## [4.4.18] - 2026-12-03
+
+### Changed
+
+- Raised the minimum Node.js version in `engines` to
+  `^22.23.5 || ^24.22.1 || >=26.12.1` to require the Brotli fix
+  (CVE-2026-111497). The first fixed releases are 22.23.4, 24.22.1, and
+  26.12.1. The 22.x requirement uses 22.23.5, a later security release
+  (AG-62653). This is a breaking change for consumers on earlier versions.
+- Added the grants necessary for compatibility with newer CoreLibs versions
+  (AG-63107).
 
 ## [4.4.17] - 2026-11-24
 
@@ -145,7 +149,8 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 [AdguardForMac#1246]: https://github.com/AdguardTeam/AdguardForMac/issues/1246
 
 [#448]: https://github.com/AdguardTeam/AdguardAssistant/issues/448
-[Unreleased]: https://github.com/AdguardTeam/AdguardAssistant/compare/v4.4.17...HEAD
+[Unreleased]: https://github.com/AdguardTeam/AdguardAssistant/compare/v4.4.18...HEAD
+[4.4.18]: https://github.com/AdguardTeam/AdguardAssistant/compare/v4.4.17...v4.4.18
 [4.4.17]: https://github.com/AdguardTeam/AdguardAssistant/compare/v4.4.16...v4.4.17
 [4.4.16]: https://github.com/AdguardTeam/AdguardAssistant/compare/v4.4.16-beta.0...v4.4.16
 [4.4.16-beta.0]: https://github.com/AdguardTeam/AdguardAssistant/compare/v4.4.15-beta.0...v4.4.16-beta.0

@@ -21,8 +21,6 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 
 ### Security
 
-## [4.4.18-beta.0] - 2026-12-03
-
 ## [4.4.18] - 2026-12-03
 
 ### Changed
@@ -34,6 +32,8 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
   (AG-62653). This is a breaking change for consumers on earlier versions.
 - Added the grants necessary for compatibility with newer CoreLibs versions
   (AG-63107).
+
+## [4.4.18-beta.0] - 2026-12-03
 
 ## [4.4.17] - 2026-11-24
 
@@ -152,8 +152,8 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 
 [#448]: https://github.com/AdguardTeam/AdguardAssistant/issues/448
 [Unreleased]: https://github.com/AdguardTeam/AdguardAssistant/compare/v4.4.18-beta.0...HEAD
-[4.4.18-beta.0]: https://github.com/AdguardTeam/AdguardAssistant/compare/v4.4.18...v4.4.18-beta.0
 [4.4.18]: https://github.com/AdguardTeam/AdguardAssistant/compare/v4.4.17...v4.4.18
+[4.4.18-beta.0]: https://github.com/AdguardTeam/AdguardAssistant/compare/v4.4.18...v4.4.18-beta.0
 [4.4.17]: https://github.com/AdguardTeam/AdguardAssistant/compare/v4.4.16...v4.4.17
 [4.4.16]: https://github.com/AdguardTeam/AdguardAssistant/compare/v4.4.16-beta.0...v4.4.16
 [4.4.16-beta.0]: https://github.com/AdguardTeam/AdguardAssistant/compare/v4.4.15-beta.0...v4.4.16-beta.0

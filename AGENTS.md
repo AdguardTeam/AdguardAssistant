@@ -360,6 +360,12 @@ humans and AI agents that consume project documentation.
   `Dockerfile`; releases run via `prepare-release.yml` → merge →
   `publish-release.yml`. See [DEPLOYMENT.md](./DEPLOYMENT.md) for the
   pipeline definition.
+- **Releases**: A stable release MUST go together with a beta release of the
+  same version, the beta first (`v4.4.18-beta.0`, then `v4.4.18`). When the
+  developer asks you to prepare or publish a stable release and that version
+  has no beta release yet, you MUST remind them about the beta before you
+  start. Follow the steps in
+  [DEPLOYMENT.md — Cutting A Release](./DEPLOYMENT.md#cutting-a-release).
 - **Versioning**: Follow semantic versioning. Versions are derived from
   CHANGELOG.md by the release automation — `package.json` has no `version`
   field.

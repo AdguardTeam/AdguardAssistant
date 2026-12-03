@@ -3,8 +3,6 @@ const HtmlWebpackPlugin = require('html-webpack-plugin');
 const CopyWebpackPlugin = require('copy-webpack-plugin');
 const { CleanWebpackPlugin } = require('clean-webpack-plugin');
 
-const META_TEMPLATE = path.resolve(__dirname, '../scripts/build/meta.template.js');
-
 module.exports = {
     mode: 'development',
     entry: path.resolve(__dirname, './index.test.js'),
@@ -38,13 +36,8 @@ module.exports = {
                 use: ['to-string-loader', 'css-loader', 'less-loader'],
             },
             {
-                // The userscript metadata template is checked as text.
-                test: META_TEMPLATE,
-                type: 'asset/source',
-            },
-            {
                 test: /\.js$/,
-                exclude: [/node_modules/, META_TEMPLATE],
+                exclude: /node_modules/,
                 use: {
                     loader: 'babel-loader',
                 },

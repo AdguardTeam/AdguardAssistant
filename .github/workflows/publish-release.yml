@@ -209,6 +209,29 @@ jobs:
       contents: read
       id-token: write
 
+  gh-release:
+    # Creates the GitHub Release in this private repository (the release of
+    # record) with the same tag, notes, and assets as the public mirror
+    # release. It waits for the deploy jobs, so the release of record never
+    # appears for a version that did not ship. Forward-only.
+    needs: [tag, build, deploy-static, deploy-npm]
+    if: >-
+      always() &&
+      needs.tag.result == 'success' &&
+      needs.build.result == 'success' &&
+      needs.deploy-static.result == 'success' &&
+      (needs.deploy-npm.result == 'success' || needs.deploy-npm.result == 'skipped')
+    uses: AdGuardSoftwareLimited/actions/.github/workflows/create-gh-release.yml@master
+    with:
+      team: extensions
+      tag_name: ${{ needs.tag.outputs.tag }}
+      body: ${{ needs.tag.outputs.changelog }}
+      artifact_name: release-assets
+      prerelease: ${{ contains(needs.tag.outputs.tag, '-beta') }}
+    # `contents: write` — create the release (and download the run artifact)
+    permissions:
+      contents: write
+
   mirror-and-release:
     # Mirrors the repo (including the tag) to the public mirror and
     # creates a matching GitHub Release on AdguardTeam/AdguardAssistant.
@@ -232,7 +255,7 @@ jobs:
 
   notify-success:
     name: Notify (success)
-    needs: [tag, build, deploy-static, deploy-npm, mirror-and-release]
+    needs: [tag, build, deploy-static, deploy-npm, mirror-and-release, gh-release]
     # `always()` so the job still evaluates when the beta-skip job
     # (deploy-npm) is skipped for beta tags.
     if: >-
@@ -241,6 +264,7 @@ jobs:
       needs.build.result == 'success' &&
       needs.deploy-static.result == 'success' &&
       needs.mirror-and-release.result == 'success' &&
+      needs.gh-release.result == 'success' &&
       (needs.deploy-npm.result == 'success' || needs.deploy-npm.result == 'skipped')
     runs-on: team-extensions
     # Least privilege — only calls the Slack action.
@@ -251,12 +275,12 @@ jobs:
         uses: AdGuardSoftwareLimited/actions/actions/slack@master
         with:
           channel: '#adguard-extension-vcs'
-          message: ':white_check_mark: *ext-assistant* *${{ needs.tag.outputs.tag }}* deployed to userscripts.adtidy.org + GitHub Release — <${{ needs.mirror-and-release.outputs.release-url }}|release> | <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|run>'
+          message: ':white_check_mark: *ext-assistant* *${{ needs.tag.outputs.tag }}* deployed to userscripts.adtidy.org + GitHub Releases — <${{ needs.gh-release.outputs.release-url }}|private release> | <${{ needs.mirror-and-release.outputs.release-url }}|public release> | <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|run>'
           color: good
 
   notify-failure:
     name: Notify (failure)
-    needs: [tag, build, deploy-static, deploy-npm, mirror-and-release]
+    needs: [tag, build, deploy-static, deploy-npm, mirror-and-release, gh-release]
     # `tag` must succeed so we have a version to report; the skipped channel
     # job (beta tags skip npm) does not count as a failure.
     if: >-
@@ -264,6 +288,7 @@ jobs:
         needs.build.result != 'success' ||
         needs.deploy-static.result != 'success' ||
         needs.mirror-and-release.result != 'success' ||
+        needs.gh-release.result != 'success' ||
         (needs.deploy-npm.result != 'success' && needs.deploy-npm.result != 'skipped')
       )
     runs-on: team-extensions
@@ -275,7 +300,7 @@ jobs:
         uses: AdGuardSoftwareLimited/actions/actions/slack@master
         with:
           channel: '#adguard-extension-vcs'
-          message: ':cross-mark: *ext-assistant* *${{ needs.tag.outputs.tag }}* deploy failed (build: ${{ needs.build.result }}, deploy: ${{ needs.deploy-static.result }}, npm: ${{ needs.deploy-npm.result }}, release: ${{ needs.mirror-and-release.result }}) — <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|run>'
+          message: ':cross-mark: *ext-assistant* *${{ needs.tag.outputs.tag }}* deploy failed (build: ${{ needs.build.result }}, deploy: ${{ needs.deploy-static.result }}, npm: ${{ needs.deploy-npm.result }}, release: ${{ needs.mirror-and-release.result }}, private release: ${{ needs.gh-release.result }}) — <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|run>'
           color: danger
 
   notify-tag-failure:

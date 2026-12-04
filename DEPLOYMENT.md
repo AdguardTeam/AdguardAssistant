@@ -39,6 +39,7 @@ Deployment is handled by GitHub Actions:
 | -------------------- | -------------------------------------------------- | ----------------------------------------------------------- |
 | `deploy-static`      | module `adguard-assistant-beta`, env `beta-static` | module `adguard-assistant-release`, env `production-static` |
 | `deploy-npm`         | skipped                                            | publishes `assistant.tgz` to npm (`latest`), env `npm`      |
+| `gh-release`         | prerelease = `true`, release in this repository    | prerelease = `false`, release in this repository            |
 | `mirror-and-release` | prerelease = `true`                                | prerelease = `false`                                        |
 
 The job inputs (module names, environments, npm tags) are authoritative in
@@ -59,10 +60,19 @@ environments and their reviewers are managed as code in
 `terraform-github` (see `team_extensions.tf` in
 https://github.com/AdGuardSoftwareLimited/terraform-github).
 
-GitHub Releases are created **only** on the public mirror
-(`AdguardTeam/AdguardAssistant`) by the `mirror-and-release` job, which also
-mirrors the repo (including the tag) before creating the release. Separately,
-`mirror.yml` mirrors every push to `master` to the public repo.
+Two GitHub Releases are created for every published version:
+
+- **Private (this repository)** — the release of record, created by the
+  `gh-release` job after the deploy jobs succeeded. It is published (not a
+  draft) and is not gated by an environment.
+- **Public mirror** (`AdguardTeam/AdguardAssistant`) — created by the
+  `mirror-and-release` job, which also mirrors the repo (including the tag)
+  before creating the release.
+
+Both attach the same assets. Releases are forward-only: the private release
+appeared for the first time with the first release after the change; older
+versions are not backfilled. Separately, `mirror.yml` mirrors every push to
+`master` to the public repo.
 
 ## Release Channels
 
@@ -93,8 +103,9 @@ this pipeline and not part of releases.
   `dist/assistant.d.ts`) generated at build time; `dist/` itself is a
   git-ignored build artifact and is never committed to the repository.
 
-GitHub Releases on the public mirror attach `assistant.user.js` and
-`assistant.meta.js` (both channels), plus `assistant.tgz` on stable tags.
+Both GitHub Releases (the private one and the public mirror) attach
+`assistant.user.js` and `assistant.meta.js` (both channels), plus
+`assistant.tgz` on stable tags.
 The embeddable builds are consumed from npm. (The previous tag-based release
 workflow attached `dist/assistant.js` and `dist/self.assistant.js` instead,
 and for some time they were also committed back to `master`.)
@@ -227,7 +238,9 @@ The examples use `v4.4.18` and PR number `20`.
    - For a stable tag, `npm view @adguard/assistant dist-tags` shows the new
      version as `latest`. The registry can take a few minutes to show a
      version after the `deploy-npm` job succeeds.
-   - The public mirror has the GitHub Release:
+   - This repository has the release of record (the `gh-release` job):
+     https://github.com/AdGuardSoftwareLimited/ext-assistant/releases.
+   - The public mirror has the public GitHub Release:
      https://github.com/AdguardTeam/AdguardAssistant/releases.
 
 ### Beta And Stable Pair
@@ -284,8 +297,9 @@ the beta, then the stable.
   version is already on npm.
 - **npm**: `npm deprecate @adguard/assistant@<bad-version> "…"` and publish a
   fixed version if needed.
-- **GitHub Release**: edit or unpublish the release on the public mirror
-  (`AdguardTeam/AdguardAssistant`).
+- **GitHub Releases**: edit or unpublish the release in this repository and
+  on the public mirror (`AdguardTeam/AdguardAssistant`). Unpublishing only
+  the mirror leaves the private release of record live.
 
 ## Error Reporting
 
@@ -300,6 +314,9 @@ Pipeline failures are reported to Slack (`#adguard-extension-vcs`) by the
   PR creation, Deployer upload, and npm trusted publishing.
 - Local credential files (`.npmrc`, `.env*`) are excluded from the Docker
   build context (`.dockerignore`) so they cannot be baked into image layers.
+- The `gh-release` and `mirror-and-release` jobs hold `contents: write`
+  (create the releases); `mirror-and-release` also holds `id-token: write`
+  for the Octopass token of the public mirror.
 - `ci.yml` runs on `pull_request` on self-hosted runners; the repository is
   private and forks are not expected.
 

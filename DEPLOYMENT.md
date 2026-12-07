@@ -315,8 +315,9 @@ Pipeline failures are reported to Slack (`#adguard-extension-vcs`) by the
 - Local credential files (`.npmrc`, `.env*`) are excluded from the Docker
   build context (`.dockerignore`) so they cannot be baked into image layers.
 - The `gh-release` and `mirror-and-release` jobs hold `contents: write`
-  (create the releases); `mirror-and-release` also holds `id-token: write`
-  for the Octopass token of the public mirror.
+  (create the releases) and `id-token: write` (`create-gh-release.yml`
+  declares it; `mirror-and-release` uses it for the Octopass token of the
+  public mirror).
 - `ci.yml` runs on `pull_request` on self-hosted runners; the repository is
   private and forks are not expected.
 

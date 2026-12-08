@@ -214,6 +214,10 @@ jobs:
     # record) with the same tag, notes, and assets as the public mirror
     # release. It waits for the deploy jobs, so the release of record never
     # appears for a version that did not ship. Forward-only.
+    # The notes are the `release-notes` output: for a stable tag it joins the
+    # sections of the betas since the previous stable release, which hold the
+    # entries when the beta is released first; for a beta tag it equals
+    # `changelog`.
     needs: [tag, build, deploy-static, deploy-npm]
     if: >-
       always() &&
@@ -225,7 +229,7 @@ jobs:
     with:
       team: extensions
       tag_name: ${{ needs.tag.outputs.tag }}
-      body: ${{ needs.tag.outputs.changelog }}
+      body: ${{ needs.tag.outputs.release-notes }}
       artifact_name: release-assets
       prerelease: ${{ contains(needs.tag.outputs.tag, '-beta') }}
     # `contents: write` — create the release (and download the run artifact)
@@ -243,7 +247,7 @@ jobs:
       team: extensions
       target_repo: AdguardTeam/AdguardAssistant
       tag: ${{ needs.tag.outputs.tag }}
-      changelog: ${{ needs.tag.outputs.changelog }}
+      changelog: ${{ needs.tag.outputs.release-notes }}
       artifact_name: release-assets
       prerelease: ${{ contains(needs.tag.outputs.tag, '-beta') }}
     secrets: inherit

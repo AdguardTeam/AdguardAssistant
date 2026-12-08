@@ -30,7 +30,7 @@ Before you start, make sure you have the following tools installed:
 | Tool    | Version                         | How to check |
 | ------- | ------------------------------- | ------------ |
 | Node.js | 22.23.5+, 24.22.1+, or 26.12.1+ | `node -v`    |
-| pnpm    | >=10.33.4 <11                   | `pnpm -v`    |
+| pnpm    | >=12.26.0 <13                   | `pnpm -v`    |
 
 `engines.node` is `^22.23.5 || ^24.22.1 || >=26.12.1` to require the
 Brotli fix for CVE-2026-111497. The first fixed releases are 22.23.4,
@@ -56,9 +56,13 @@ cd ext-assistant
 pnpm install
 ```
 
-> **Note**: pnpm 10 does not run dependency build scripts by default, so
-> Puppeteer's `postinstall` (which downloads a Chromium binary) is skipped.
-> When running tests locally, you must install Chrome separately — see
+> **Note**: pnpm 12 enables `strictDepBuilds` by default, so every
+> dependency with an install script must be listed in the `allowBuilds` map
+> in `pnpm-workspace.yaml`; an unlisted one fails the install with
+> `ERR_PNPM_IGNORED_BUILDS`. Both `less` and `puppeteer` are listed with
+> `false`, so no dependency build script runs. In particular, Puppeteer's
+> `postinstall` (which downloads a Chromium binary) is skipped. When running
+> tests locally, you must install Chrome separately — see
 > [Run tests](#run-tests) below.
 
 ### Build the project
@@ -358,14 +362,14 @@ pnpm test
 Install pnpm globally:
 
 ```bash
-npm install -g pnpm@10
+npm install -g pnpm@12.26.0
 ```
 
 Or enable it via Corepack (built into Node.js ≥ 16.9):
 
 ```bash
 corepack enable pnpm
-corepack prepare pnpm@10 --activate
+corepack prepare pnpm@12.26.0 --activate
 ```
 
 ### `ERR_OSSL_EVP_UNSUPPORTED` on newer Node.js versions

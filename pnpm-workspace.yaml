@@ -3,3 +3,18 @@
 minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
   - '@adguard/*'
+
+# pnpm 11+ ignores the "pnpm" field in package.json, so overrides live here.
+overrides:
+  ini: 6.0.0
+
+# pnpm 12 enables strictDepBuilds by default: every dependency with an
+# install script must be listed here or the install fails with
+# ERR_PNPM_IGNORED_BUILDS. Neither script is needed in this repo:
+# - less: its postinstall only installs Playwright browsers in its own
+#   development checkout;
+# - puppeteer: Chrome is installed explicitly with
+#   `npx puppeteer browsers install chrome` (Docker test stage and docs).
+allowBuilds:
+  less: false
+  puppeteer: false

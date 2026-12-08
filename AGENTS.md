@@ -30,7 +30,7 @@ leaving the current page. The assistant is published as an npm package
 
 - **Language/Version**: JavaScript (ES modules, transpiled via Babel),
   Node.js `^22.23.5 || ^24.22.1 || >=26.12.1`
-- **Package Manager**: pnpm v10
+- **Package Manager**: pnpm v12
 - **Primary Dependencies**: None (zero runtime dependencies). Build-time
   dependencies include Webpack 5, Babel, LESS.
 - **Bundler**: Webpack 5 (three configs: userscript, UMD, self-context)
@@ -62,7 +62,8 @@ leaving the current page. The assistant is published as an npm package
 ├── Dockerfile                  # Multi-stage CI Docker build
 ├── package.json                # Dependencies and scripts
 ├── pnpm-lock.yaml              # Locked dependency versions
-├── pnpm-workspace.yaml         # pnpm workspace definition
+├── pnpm-workspace.yaml         # pnpm settings: supply chain, overrides,
+│                               # allowBuilds
 ├── README.md                   # Project overview and development guide
 ├── build/                      # Build output (dev/beta/release per channel)
 ├── dist/                       # Generated npm-package staging dir (git-ignored;

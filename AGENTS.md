@@ -38,7 +38,8 @@ leaving the current page. The assistant is published as an npm package
   `localStorage`-based fallback (embedded mode)
 - **Testing**: QUnit + Puppeteer
 - **CI/CD**: GitHub Actions on self-hosted `team-extensions` runners with
-  shared workflows from `AdGuardSoftwareLimited/actions`; see
+  shared workflows from `AdGuardSoftwareLimited/actions` and
+  `AdGuardSoftwareLimited/ext-shared-actions` (branch cleanup); see
   [DEPLOYMENT.md](./DEPLOYMENT.md)
 - **Target Platform**: Browser (userscript via Tampermonkey/Greasemonkey,
   embedded via `<script>` tag in browser extensions)
@@ -52,7 +53,7 @@ leaving the current page. The assistant is published as an npm package
 ├── .eslintrc                   # ESLint config (airbnb-base)
 ├── .twosky.json                # Locale translation platform config
 ├── .github/workflows/          # GitHub Actions: ci, prepare-release,
-│                               # publish-release, mirror
+│                               # publish-release, mirror, cleanup-merged-branch
 ├── .markdownlint.json          # Markdown lint config
 ├── .markdownlintignore         # Markdown lint ignore list
 ├── babel.config.js             # Babel configuration

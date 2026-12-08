@@ -318,6 +318,10 @@ Pipeline failures are reported to Slack (`#adguard-extension-vcs`) by the
   (create the releases) and `id-token: write` (`create-gh-release.yml`
   declares it; `mirror-and-release` uses it for the Octopass token of the
   public mirror).
+- The `cleanup` job of `cleanup-merged-branch.yml` holds `contents: write`
+  to delete the head branch of merged pull requests. It is the reason
+  `delete_branch_on_merge` stays disabled: the built-in setting cannot
+  preserve release branches, while the shared workflow's keep-list can.
 - `ci.yml` runs on `pull_request` on self-hosted runners; the repository is
   private and forks are not expected.
 

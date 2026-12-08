@@ -253,9 +253,10 @@ the beta, then the stable.
   only after the beta release PR is merged.
 - The beta goes first because each release puts its section at the top of
   CHANGELOG.md: this order leaves the stable section above the beta one.
-- The beta release takes the `[Unreleased]` entries. The CHANGELOG.md
-  section and the GitHub Release description of the stable release are
-  empty.
+- The beta release takes the `[Unreleased]` entries, so the CHANGELOG.md
+  section of the stable release is empty. The GitHub Release description of
+  the stable release is not: it joins the sections of the betas released
+  since the previous stable release.
 - Do not reorder the version sections in a release PR. **Publish release**
   publishes the first version heading below `[Unreleased]`, so a release PR
   with another version on top publishes that version again.

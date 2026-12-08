@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   test:
-    name: Lint, test, build
+    name: all-tests-passed
     runs-on: team-extensions
     # Bound the whole job so a hung puppeteer run cannot occupy the shared
     # self-hosted runner for hours.

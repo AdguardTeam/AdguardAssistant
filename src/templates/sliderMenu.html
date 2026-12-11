@@ -1,37 +1,35 @@
-<div class="main">
-    <div class="main_close adg-close">
-        <svg>
-            <use xlink:href="#icon-cross" />
-        </svg>
-    </div>
-    <div class="head head--slider">
-        <div class="head_in head_in--slider">
-            <div i18n="assistant_block_element" class="head_title head_title--slider" id="head_title"></div>
-            <div class="element-rule_more element-rule_more--mobile">
-                <span class="element-rule_expand-link" id="ExtendedSettingsTextMobile"></span>
-                <button i18n="assistant_block" type="button" class="btn btn-cancel" id="adg-accept"></button>
-                <button i18n="assistant_another_element" type="button" class="btn btn-default" id="adg-cancel"></button>
-            </div>
-        </div>
-        <div class="adg-slide-btns">
-            <div class="adg-slide-btn adg-slide-btn--minus"></div>
-            <div class="adg-slide-btn adg-slide-btn--plus"></div>
-        </div>
-        <div i18n="assistant_block_element_explain" class="head_text head_text--mobile-h" id="head_text"></div>
+<div class="main main--blocking main--adjust adguard_sg_ignore">
+    <div class="head head--slider" id="drag-handle">
+        <button class="main_back adg-back" id="adg-back" type="button" i18n-title="assistant_back">
+            <svg>
+                <use xlink:href="#icon-arrow-left" />
+            </svg>
+        </button>
+        <button class="main_close adg-close" id="close-button" type="button" i18n-title="assistant_close">
+            <svg>
+                <use xlink:href="#icon-cross" />
+            </svg>
+        </button>
+        <div i18n="assistant_block_area" class="head_title head_title--slider" id="head_title"></div>
     </div>
     <div class="content">
         <div class="element-rule element-rule--slider">
-            <div i18n="assistant_slider_explain" class="element-rule_text element-rule_text--slider"></div>
             <div class="element-rule_slider">
                 <div class="adg-slide" id="slider"></div>
             </div>
             <div class="element-rule_more">
-                <span class="element-rule_expand-link" id="ExtendedSettingsText">
+                <button
+                    class="element-rule_expand-link"
+                    id="ExtendedSettingsText"
+                    type="button"
+                    aria-controls="advanced-settings"
+                    aria-expanded="false"
+                >
                     <span i18n="assistant_extended_settings" class="element-rule_expand-link_txt"></span>
                     <svg class="element-rule_expand-link_arr">
                         <use xlink:href="#icon-arrow-up" />
                     </svg>
-                </span>
+                </button>
             </div>
             <div class="element-rule_form" id="advanced-settings">
                 <div class="element-rule_form-cont">
@@ -71,16 +69,20 @@
                             <span i18n="assistant_block_similar" class="form-ui-txt"></span>
                         </label>
                     </div>
-                    <div class="element-rule_fieldset">
-                        <input class="form-control" id="filter-rule" type="text" />
+                    <div class="element-rule_rule-field">
+                        <textarea class="form-control" id="filter-rule" rows="2" wrap="soft"></textarea>
+                        <button class="element-rule_copy" id="copy-rule" type="button" i18n-title="assistant_copy_rule">
+                            <svg>
+                                <use xlink:href="#icon-copy" />
+                            </svg>
+                        </button>
                     </div>
                 </div>
             </div>
         </div>
     </div>
     <div class="foot foot--slider">
-        <button i18n="assistant_block" type="button" class="btn btn-cancel" id="adg-accept"></button>
+        <button i18n="assistant_block" type="button" class="btn btn-active" id="adg-accept"></button>
         <button i18n="assistant_preview" type="button" class="btn btn-default" id="adg-preview"></button>
-        <button i18n="assistant_another_element" type="button" class="btn btn-primary btn-another-el" id="adg-cancel"></button>
     </div>
 </div>

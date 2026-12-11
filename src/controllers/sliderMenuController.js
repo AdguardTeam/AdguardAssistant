@@ -12,6 +12,9 @@ import {
 import selector from '../adguard-selector';
 import sliderWidget from '../slider-widget';
 import adguardRulesConstructor from '../adguard-rules-constructor';
+import log from '../log';
+
+const RULE_LINE_SEPARATOR_REGEX = /[\r\n\u2028\u2029]/g;
 
 /**
  * Slider menu controller
@@ -32,22 +35,31 @@ export default function SliderMenuController(addRule, iframe) {
         iframeCtrl.removeIframe();
     };
 
-    const expandAdvanced = () => {
-        const advancedSettings = contentDocument.querySelector('#advanced-settings');
+    const setAdvancedState = (expanded) => {
         const extendedSettingsText = contentDocument.querySelector('#ExtendedSettingsText');
-        const extendedSettingsTextMobile = contentDocument.querySelector('#ExtendedSettingsTextMobile');
-        const hidden = !hasClass(advancedSettings, 'open');
-        if (hidden) {
+        const advancedSettings = contentDocument.querySelector('#advanced-settings');
+        const main = contentDocument.querySelector('.main--adjust');
+
+        if (expanded) {
             addClass(advancedSettings, 'open');
             addClass(extendedSettingsText, 'active');
-            addClass(extendedSettingsTextMobile, 'active');
-            iframeCtrl.resizeSliderMenuToAdvanced();
+            addClass(main, 'main--advanced-open');
         } else {
             removeClass(advancedSettings, 'open');
             removeClass(extendedSettingsText, 'active');
-            removeClass(extendedSettingsTextMobile, 'active');
+            removeClass(main, 'main--advanced-open');
+        }
+        extendedSettingsText.setAttribute('aria-expanded', String(expanded));
+
+        if (expanded) {
+            iframeCtrl.resizeSliderMenuToAdvanced();
+        } else {
             iframeCtrl.resizeSliderMenuToNormal();
         }
+    };
+
+    const expandAdvanced = () => {
+        setAdvancedState(!hasClass(contentDocument.querySelector('#advanced-settings'), 'open'));
     };
 
     const showPreview = (e) => {
@@ -61,6 +73,7 @@ export default function SliderMenuController(addRule, iframe) {
             isBlockOneDomain: contentDocument.getElementById('one-domain-checkbox').checked,
             // Slider widget value is inverted
             sliderValue: sliderWidget.getValue(),
+            isAdvancedSettingsOpen: hasClass(contentDocument.querySelector('#advanced-settings'), 'open'),
         };
 
         iframeCtrl.showBlockPreview(
@@ -106,6 +119,88 @@ export default function SliderMenuController(addRule, iframe) {
         contentDocument.getElementById('filter-rule').value = ruleText;
     };
 
+    const normalizeRuleInput = () => {
+        const input = contentDocument.getElementById('filter-rule');
+        const { value } = input;
+        const normalizedValue = value.replace(RULE_LINE_SEPARATOR_REGEX, '');
+
+        if (value === normalizedValue) {
+            return;
+        }
+
+        const { selectionStart, selectionEnd, selectionDirection } = input;
+        const countRemovedBefore = (position) => {
+            const matches = value.slice(0, position).match(RULE_LINE_SEPARATOR_REGEX);
+            return matches ? matches.length : 0;
+        };
+
+        input.value = normalizedValue;
+        input.setSelectionRange(
+            selectionStart - countRemovedBefore(selectionStart),
+            selectionEnd - countRemovedBefore(selectionEnd),
+            selectionDirection,
+        );
+    };
+
+    const copyRuleWithDocument = () => {
+        const { activeElement } = contentDocument;
+        const selection = activeElement && typeof activeElement.selectionStart === 'number'
+            ? {
+                start: activeElement.selectionStart,
+                end: activeElement.selectionEnd,
+                direction: activeElement.selectionDirection,
+            }
+            : null;
+        const temporaryField = contentDocument.createElement('textarea');
+        temporaryField.value = getFilterRuleInputText();
+        temporaryField.setAttribute('readonly', '');
+        temporaryField.setAttribute('aria-hidden', 'true');
+        temporaryField.tabIndex = -1;
+        temporaryField.style.position = 'fixed';
+        temporaryField.style.top = '0';
+        temporaryField.style.left = '-9999px';
+
+        try {
+            contentDocument.body.appendChild(temporaryField);
+            temporaryField.focus();
+            temporaryField.select();
+            temporaryField.setSelectionRange(0, temporaryField.value.length);
+            return contentDocument.execCommand('copy');
+        } finally {
+            temporaryField.remove();
+            if (activeElement && activeElement.isConnected) {
+                activeElement.focus();
+                if (selection) {
+                    activeElement.setSelectionRange(selection.start, selection.end, selection.direction);
+                }
+            }
+        }
+    };
+
+    const copyRule = async () => {
+        const ruleText = getFilterRuleInputText();
+        const { clipboard } = contentDocument.defaultView.navigator;
+        let clipboardError = null;
+
+        if (clipboard && typeof clipboard.writeText === 'function') {
+            try {
+                await clipboard.writeText(ruleText);
+                return;
+            } catch (error) {
+                clipboardError = error;
+            }
+        }
+
+        try {
+            const copied = copyRuleWithDocument();
+            if (!copied) {
+                log.error(`Could not copy rule: ${clipboardError || 'document copy command failed'}`);
+            }
+        } catch (error) {
+            log.error(`Could not copy rule: ${error}`);
+        }
+    };
+
     const onScopeChange = () => {
         const isBlockByUrl = contentDocument.getElementById('block-by-url-checkbox').checked;
         const isBlockSimilar = contentDocument.getElementById('block-similar-checkbox').checked;
@@ -133,10 +228,10 @@ export default function SliderMenuController(addRule, iframe) {
         const menuEvents = {
             '.main_close': close,
             '#ExtendedSettingsText': expandAdvanced,
-            '#ExtendedSettingsTextMobile': expandAdvanced,
-            '#adg-cancel': iframeCtrl.showSelectorMenu,
+            '#adg-back': iframeCtrl.showSelectorMenu,
             '#adg-preview': showPreview,
             '#adg-accept': blockElement,
+            '#copy-rule': copyRule,
             '#block-by-url-checkbox-block': onScopeChange,
             '#one-domain-checkbox-block': onScopeChange,
             '#block-similar-checkbox-block': onScopeChange,
@@ -184,7 +279,6 @@ export default function SliderMenuController(addRule, iframe) {
             // hide slider text
             hide(slider);
             hide(contentDocument.querySelectorAll('.element-rule_text'));
-            expandAdvanced();
         }
 
         options.onSliderMove = (delta) => {
@@ -253,19 +347,23 @@ export default function SliderMenuController(addRule, iframe) {
             onSliderMove(currentElement);
         }
 
+        const filterRuleInput = contentDocument.getElementById('filter-rule');
+        events.add(filterRuleInput, 'input', normalizeRuleInput);
+
         // make input clickable with right mouse button for text editing
-        events.add(contentDocument.getElementById('filter-rule'), 'contextmenu', (e) => {
+        events.add(filterRuleInput, 'contextmenu', (e) => {
             e.stopPropagation();
         });
 
         if (options.path) {
             setFilterRuleInputText(options.path);
-            expandAdvanced();
         }
 
         if (options.options) {
             makeDefaultCheckboxesForDetailedMenu(options.options);
         }
+
+        setAdvancedState(Boolean(options.options && options.options.isAdvancedSettingsOpen));
     };
 
     return {

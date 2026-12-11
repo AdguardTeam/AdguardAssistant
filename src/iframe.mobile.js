@@ -2,17 +2,13 @@ import { CSS, HTML } from './inline-resources';
 import ioc from './ioc';
 import SelectorMenuController from './controllers/selectorMenuController';
 import SliderMenuControllerMobile from './controllers/sliderMenuControllerMobile';
+import SelectionHintControllerMobile from './controllers/selectionHintControllerMobile';
 import CustomEvent from './event';
 import protectedApi from './protectedApi';
 import log from './log';
 import selector from './adguard-selector';
-import localization from './localization';
+import { localizeDocument } from './localization';
 import settings from './settings';
-import pkg from '../package.json';
-
-// package.json carries no version outside CI/release builds; show 'dev'
-// instead of 'undefined' for local development builds.
-const appVersion = pkg.version || 'dev';
 
 /**
  * Manages iframe and it's content
@@ -22,7 +18,8 @@ const appVersion = pkg.version || 'dev';
  * setButtonPosition: setButtonPosition,
  * onCloseMenu: CustomEvent,
  * onShowMenuItem: CustomEvent,
- * removeIframe: removeIframe
+ * removeIframe: removeIframe,
+ * hideIframe: hideIframe
  * }}
  * @constructor
  */
@@ -30,6 +27,7 @@ export default function IframeControllerMobile() {
     let iframe = null;
     let iframeAnchor = null;
     let currentItem = null;
+    let selectionHintController = null;
 
     const onCloseMenu = new CustomEvent();
     const onShowMenuItem = new CustomEvent();
@@ -37,6 +35,7 @@ export default function IframeControllerMobile() {
     const views = {};
 
     views['mobilePopup.html'] = HTML.popup;
+    views['mobileHint.html'] = HTML.mobile_hint;
     views['mobileMenu.html'] = HTML.mobile_menu;
 
     /**
@@ -44,6 +43,7 @@ export default function IframeControllerMobile() {
      * shadow host, so page scripts cannot find the dialog by the iframe id.
      */
     const HOST_ATTRIBUTE = 'data-adguard-assistant-dialog';
+    const COMPACT_POPUP_SHADOW = '0 0 14.4px 0 rgba(0, 0, 0, 0.2)';
 
     const defaultCSS = {
         clip: 'auto',
@@ -68,12 +68,56 @@ export default function IframeControllerMobile() {
         });
     };
 
+    /**
+     * Measures main content without its fill-parent constraints.
+     *
+     * @param {HTMLIFrameElement} frame Dialog iframe.
+     * @returns {number} Intrinsic content height in pixels.
+     */
+    const measureIntrinsicMainHeight = (frame) => {
+        const main = frame.contentDocument.querySelector('.main');
+        if (!main) {
+            return 0;
+        }
+
+        const minHeight = main.style.getPropertyValue('min-height');
+        const minHeightPriority = main.style.getPropertyPriority('min-height');
+        const justifyContent = main.style.getPropertyValue('justify-content');
+        const justifyContentPriority = main.style.getPropertyPriority('justify-content');
+
+        try {
+            main.style.setProperty('min-height', '0', 'important');
+            main.style.setProperty('justify-content', 'flex-start', 'important');
+            const bounds = main.getBoundingClientRect();
+            return Math.max(main.scrollHeight || main.offsetHeight, Math.ceil(bounds.height));
+        } finally {
+            if (minHeight) {
+                main.style.setProperty('min-height', minHeight, minHeightPriority);
+            } else {
+                main.style.removeProperty('min-height');
+            }
+            if (justifyContent) {
+                main.style.setProperty('justify-content', justifyContent, justifyContentPriority);
+            } else {
+                main.style.removeProperty('justify-content');
+            }
+        }
+    };
+
     const updateIframeStyles = (styles) => {
         const css = { ...defaultCSS, ...styles };
 
         Object.keys(css).forEach((item) => {
-            iframe.style[item] = css[item];
+            if (item !== 'height') {
+                iframe.style[item] = css[item];
+            }
         });
+        if (css.height === 'auto') {
+            css.height = `${measureIntrinsicMainHeight(iframe)}px`;
+        }
+        if (css.height) {
+            iframe.style.height = css.height;
+        }
     };
 
     const createIframe = (onIframeLoadCallback, styles, attrs) => {
@@ -135,20 +179,6 @@ export default function IframeControllerMobile() {
         body.appendChild(view);
     };
 
-    const localize = () => {
-        const elements = iframe.contentDocument.querySelectorAll('[i18n]');
-        for (let i = 0; i < elements.length; i += 1) {
-            const message = localization.getMessage(elements[i].getAttribute('i18n'));
-            localization.translateElement(elements[i], message);
-        }
-
-        const elementsWithTitle = iframe.contentDocument.querySelectorAll('[i18n-title]');
-        for (let j = 0; j < elementsWithTitle.length; j += 1) {
-            const title = localization.getMessage(elementsWithTitle[j].getAttribute('i18n-title'));
-            elementsWithTitle[j].setAttribute('title', title);
-        }
-    };
-
     const hideIframe = () => {
         if (iframe) {
             iframe.style.display = 'none';
@@ -161,7 +191,22 @@ export default function IframeControllerMobile() {
         }
     };
 
+    const closeSelectionHint = () => {
+        if (selectionHintController) {
+            selectionHintController.close();
+        }
+    };
+
+    const getSelectionHintController = () => {
+        // The public iframe controller is registered after this constructor returns.
+        if (!selectionHintController) {
+            selectionHintController = new SelectionHintControllerMobile(ioc.get('iframeController'));
+        }
+        return selectionHintController;
+    };
+
     const showMenuItem = (viewName, controller, options, styles, attrs) => {
+        closeSelectionHint();
         if (currentItem === viewName) {
             return;
         }
@@ -170,11 +215,13 @@ export default function IframeControllerMobile() {
             const frameElement = iframe;
             const view = protectedApi.createElement(views[viewName]);
             const iframeStyles = CSS.common + CSS.mobile;
+            appendContent(view);
+            localizeDocument(iframe.contentDocument);
             view.appendChild(
                 protectedApi.createStylesElement(iframeStyles, settings.getStyleNonce()),
             );
-            appendContent(view);
-            localize();
+            const isCompactView = view.matches('.main-popup, .adg-selection-hint, .main-menu');
+            iframe.contentDocument.body.style.padding = isCompactView ? '0' : '';
 
             if (!options) {
                 // eslint-disable-next-line no-param-reassign
@@ -209,10 +256,29 @@ export default function IframeControllerMobile() {
         onIframeLoad();
     };
 
+    const createSelectorController = () => new SelectorMenuController(
+        ioc.get('iframeController'),
+        { borderWidth: 3 },
+    );
+
     const startSelect = () => {
         hideIframe();
-        const controller = new SelectorMenuController(ioc.get('iframeController'));
-        controller.startSelector();
+        createSelectorController().startSelector();
+        const hintStyles = {
+            position: 'fixed',
+            left: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+            margin: 'auto',
+            'border-radius': '8px',
+            'box-shadow': COMPACT_POPUP_SHADOW,
+            background: 'transparent',
+            width: '288px',
+            height: 'auto',
+            'pointer-events': 'none',
+        };
+        showMenuItem('mobileHint.html', getSelectionHintController(), null, hintStyles);
     };
 
     const showSelectorMenu = () => {
@@ -225,10 +291,11 @@ export default function IframeControllerMobile() {
             right: 0,
             bottom: 0,
             margin: 'auto',
-            'border-radius': '2px',
+            'border-radius': '8px',
+            'box-shadow': COMPACT_POPUP_SHADOW,
             background: 'transparent',
-            width: '40vmax',
-            height: '40vmax',
+            width: '288px',
+            height: 'auto',
         };
 
         // eslint-disable-next-line no-use-before-define
@@ -246,6 +313,7 @@ export default function IframeControllerMobile() {
             return false;
         }
 
+        closeSelectionHint();
         document.removeEventListener('click', removeIframe);
         window.removeEventListener('orientationchange', showSelectorMenu);
         document.documentElement.removeChild(iframeAnchor);
@@ -260,12 +328,10 @@ export default function IframeControllerMobile() {
     const mobilePopupButtonsInit = () => ({
         init() {
             const startSelectMode = iframe.contentDocument.querySelector('.start-select-mode');
-            const cancelSelectMode = iframe.contentDocument.querySelector('.cancel-select-mode');
-            const appVersionElem = iframe.contentDocument.querySelector('#appVersion');
+            const closeButton = iframe.contentDocument.querySelector('.adg-close');
 
             startSelectMode.addEventListener('click', startSelect);
-            cancelSelectMode.addEventListener('click', removeIframe);
-            appVersionElem.innerText = `v${appVersion}`;
+            closeButton.addEventListener('click', removeIframe);
         },
     });
 
@@ -282,8 +348,11 @@ export default function IframeControllerMobile() {
             bottom: 0,
             left: '50%',
             transform: 'translateX(-50%)',
-            width: '70vw',
-            height: '27vw',
+            'border-radius': '8px',
+            'box-shadow': COMPACT_POPUP_SHADOW,
+            background: 'transparent',
+            width: '288px',
+            height: 'auto',
         };
 
         showMenuItem('mobileMenu.html', controller, options, styles);
@@ -295,6 +364,7 @@ export default function IframeControllerMobile() {
         onCloseMenu,
         onShowMenuItem,
         removeIframe,
+        hideIframe,
         startSelect,
     };
 }

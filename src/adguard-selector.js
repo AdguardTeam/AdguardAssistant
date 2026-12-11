@@ -2,10 +2,7 @@
 import {
     removeClass,
     hasClass,
-    addStyle,
-    hide,
     toArray,
-    show,
 } from './utils/dom-utils';
 import protectedApi from './protectedApi';
 
@@ -188,31 +185,57 @@ function AdguardSelector(api = {}) {
      */
     // eslint-disable-next-line no-shadow
     const BorderSelectionRenderer = (function (api) {
-        const BORDER_WIDTH = 5;
+        const DEFAULT_BORDER_WIDTH = 5;
         const BORDER_PADDING = 2;
+        const BOTTOM_LABEL_HEIGHT = 12;
+        const OVERLAY_Z_INDEX = '2147483645';
+        const BORDER_Z_INDEX = '2147483646';
+        const SELECTION_COLOR = '#67B279';
+        const SELECTION_FILL_COLOR = '#67B2794D';
+        const PAGE_DIM_COLOR = '#00000033';
 
-        const BORDER_CSS = {
+        const OVERLAY_CSS = {
+            display: 'block',
+            visibility: 'visible',
+            'content-visibility': 'visible',
+            opacity: '1',
             position: 'absolute',
-            background: 'white',
+            top: '0px',
+            left: '0px',
+            right: 'auto',
+            bottom: 'auto',
+            width: '0px',
+            height: '0px',
+            'min-width': 'auto',
+            'max-width': 'none',
+            'min-height': 'auto',
+            'max-height': 'none',
             margin: '0px',
             padding: '0px',
-            display: 'block',
-            float: 'none',
             border: '0',
+            'box-sizing': 'content-box',
+            transform: 'none',
+            translate: 'none',
+            scale: 'none',
+            rotate: 'none',
+            filter: 'none',
+            'backdrop-filter': 'none',
+            'clip-path': 'none',
+            contain: 'none',
+        };
+
+        const BORDER_CSS = {
+            ...OVERLAY_CSS,
+            background: 'white',
+            float: 'none',
             outline: '0',
-            'background-color': '#13a35e',
+            'background-color': SELECTION_COLOR,
             'font-style': 'normal',
             'vertical-align': 'baseline',
             'text-align': 'left',
             'line-height': '12px',
-            'box-sizing': 'content-box',
-            'min-height': 'auto',
-            'max-height': 'auto',
-            'min-width': 'auto',
-            'max-width': 'auto',
-            width: 0,
-            height: 0,
-            'z-index': 2147483646,
+            'pointer-events': 'auto',
+            'z-index': BORDER_Z_INDEX,
             'border-radius': 0,
         };
 
@@ -228,17 +251,112 @@ function AdguardSelector(api = {}) {
         let borderLeft = null;
         let borderRight = null;
         let borderBottom = null;
+        let selectionFill = null;
+        let pageDims = [];
+        let borderWidth = DEFAULT_BORDER_WIDTH;
+        let selectionVisible = false;
+        let printing = false;
 
-        const showBorders = function () {
-            if (borderTop && borderBottom && borderLeft && borderRight) {
-                show(borderTop);
-                show(borderBottom);
-                show(borderLeft);
-                show(borderRight);
+        /**
+         * Applies critical inline styles that page CSS cannot override.
+         *
+         * @param {Element} element Overlay element.
+         * @param {Object} styles CSS property values.
+         */
+        const setOverlayStyle = function (element, styles) {
+            Object.keys(styles).forEach((name) => {
+                element.style.setProperty(name, styles[name], 'important');
+            });
+        };
+
+        /**
+         * Returns every active selection layer.
+         *
+         * @returns {Element[]} Selection layers.
+         */
+        const getSelectionLayers = function () {
+            return [
+                borderTop,
+                borderBottom,
+                borderLeft,
+                borderRight,
+                selectionFill,
+                ...pageDims,
+            ].filter(Boolean);
+        };
+
+        /**
+         * Returns the fill and page-dimming layers.
+         *
+         * @returns {Element[]} New selection overlays.
+         */
+        const getPageOverlays = function () {
+            return [selectionFill, ...pageDims].filter(Boolean);
+        };
+
+        /**
+         * Changes only the new overlays' visibility.
+         *
+         * @param {string} display CSS display value.
+         */
+        const setPageOverlayDisplay = function (display) {
+            getPageOverlays().forEach((element) => {
+                setOverlayStyle(element, { display });
+            });
+        };
+
+        /**
+         * Hides new overlays while the document is printed.
+         */
+        const beforePrintHandler = function () {
+            printing = true;
+            setPageOverlayDisplay('none');
+        };
+
+        /**
+         * Restores new overlays if a selection is still active.
+         */
+        const afterPrintHandler = function () {
+            printing = false;
+            if (selectionVisible) {
+                setPageOverlayDisplay('block');
             }
         };
 
+        /**
+         * Changes overlay visibility with an important inline declaration.
+         *
+         * @param {string} display CSS display value.
+         */
+        const setSelectionDisplay = function (display) {
+            getSelectionLayers().forEach((element) => {
+                setOverlayStyle(element, { display });
+            });
+        };
+
+        /**
+         * Creates a non-interactive selection layer.
+         *
+         * @param {string} className Overlay class name.
+         * @param {string} backgroundColor Overlay background color.
+         * @returns {Element} New overlay.
+         */
+        const createOverlay = function (className, backgroundColor) {
+            const overlay = protectedApi.createElement('div');
+            overlay.className = `${IGNORED_CLASS} ${className}`;
+            setOverlayStyle(overlay, {
+                ...OVERLAY_CSS,
+                display: 'none',
+                'background-color': backgroundColor,
+                'pointer-events': 'none',
+                'z-index': OVERLAY_Z_INDEX,
+            });
+            return overlay;
+        };
+
         const addBorderToDom = function () {
+            document.documentElement.appendChild(selectionFill);
+            pageDims.forEach((dim) => document.documentElement.appendChild(dim));
             document.documentElement.appendChild(borderTop);
             document.documentElement.appendChild(borderBottom);
             document.documentElement.appendChild(borderLeft);
@@ -246,63 +364,58 @@ function AdguardSelector(api = {}) {
         };
 
         const addBorderCSS = function () {
-            Object.keys(BORDER_CSS).forEach((item) => {
-                borderTop.style[item] = BORDER_CSS[item];
-                borderBottom.style[item] = BORDER_CSS[item];
-                borderLeft.style[item] = BORDER_CSS[item];
-                borderRight.style[item] = BORDER_CSS[item];
+            [borderTop, borderBottom, borderLeft, borderRight].forEach((border) => {
+                setOverlayStyle(border, BORDER_CSS);
             });
-
-            Object.keys(BORDER_BOTTOM_CSS).forEach((item) => {
-                borderBottom.style[item] = BORDER_BOTTOM_CSS[item];
-            });
+            setOverlayStyle(borderBottom, BORDER_BOTTOM_CSS);
         };
 
         const removeBorderFromDom = function () {
-            if (borderTop) {
-                const parent = borderTop.parentNode;
-
-                if (parent) {
-                    parent.removeChild(borderTop);
-                    parent.removeChild(borderBottom);
-                    parent.removeChild(borderLeft);
-                    parent.removeChild(borderRight);
+            getSelectionLayers().forEach((element) => {
+                if (element.parentNode) {
+                    element.parentNode.removeChild(element);
                 }
-            }
+            });
 
             borderTop = null;
             borderBottom = null;
             borderRight = null;
             borderLeft = null;
+            selectionFill = null;
+            pageDims = [];
         };
 
         /**
          * Preparing renderer.
+         *
+         * @param {Object} [selectionOptions] Selection rendering options.
+         * @param {number} [selectionOptions.borderWidth] Frame width in pixels.
+         * @param {boolean} [selectionOptions.dimPage] Whether to dim the page around the selection.
          */
-        api.init = function () {
+        api.init = function (selectionOptions = {}) {
+            const options = {
+                borderWidth: DEFAULT_BORDER_WIDTH,
+                dimPage: false,
+                ...selectionOptions,
+            };
+            borderWidth = options.borderWidth;
+
             if (!borderTop) {
-                const width = px(BORDER_WIDTH);
-                const bottomHeight = px(BORDER_WIDTH + 6);
+                const width = px(borderWidth);
 
                 borderTop = protectedApi.createElement('div');
                 borderBottom = protectedApi.createElement('div');
                 borderLeft = protectedApi.createElement('div');
                 borderRight = protectedApi.createElement('div');
+                selectionFill = createOverlay('adguard-selection-fill', SELECTION_FILL_COLOR);
+                pageDims = options.dimPage
+                    ? Array.from({ length: 4 }, () => createOverlay('adguard-page-dim', PAGE_DIM_COLOR))
+                    : [];
 
                 borderTop.addEventListener('click', sgMousedownHandler);
                 borderBottom.addEventListener('click', sgMousedownHandler);
                 borderLeft.addEventListener('click', sgMousedownHandler);
                 borderRight.addEventListener('click', sgMousedownHandler);
-
-                addStyle(borderTop, 'height', width);
-                addStyle(borderBottom, 'height', bottomHeight);
-                addStyle(borderLeft, 'width', width);
-                addStyle(borderRight, 'width', width);
-
-                hide(borderTop);
-                hide(borderBottom);
-                hide(borderLeft);
-                hide(borderRight);
 
                 // eslint-disable-next-line prefer-destructuring
                 api.borderTop = borderTop;
@@ -314,7 +427,14 @@ function AdguardSelector(api = {}) {
                 api.borderRight = borderRight;
 
                 addBorderCSS();
+                setOverlayStyle(borderTop, { height: width });
+                setOverlayStyle(borderBottom, { height: px(BOTTOM_LABEL_HEIGHT) });
+                setOverlayStyle(borderLeft, { width });
+                setOverlayStyle(borderRight, { width });
                 addBorderToDom();
+                setSelectionDisplay('none');
+                protectedApi.addListenerToWindow('beforeprint', beforePrintHandler);
+                protectedApi.addListenerToWindow('afterprint', afterPrintHandler);
             }
         };
 
@@ -322,6 +442,10 @@ function AdguardSelector(api = {}) {
          * Clearing DOM and so on.
          */
         api.finalize = function () {
+            protectedApi.removeListenerFromWindow('beforeprint', beforePrintHandler);
+            protectedApi.removeListenerFromWindow('afterprint', afterPrintHandler);
+            selectionVisible = false;
+            printing = false;
             removeBorderFromDom();
         };
 
@@ -343,25 +467,68 @@ function AdguardSelector(api = {}) {
             const width = p.outerWidth;
             const height = p.outerHeight;
 
-            addStyle(borderTop, 'width', px(width + BORDER_PADDING * 2 + BORDER_WIDTH * 2));
-            addStyle(borderTop, 'height', px(5));
-            addStyle(borderTop, 'top', px(top - BORDER_WIDTH - BORDER_PADDING));
-            addStyle(borderTop, 'left', px(left - BORDER_PADDING - BORDER_WIDTH));
+            setOverlayStyle(borderTop, {
+                width: px(width + BORDER_PADDING * 2 + borderWidth * 2),
+                height: px(borderWidth),
+                top: px(top - borderWidth - BORDER_PADDING),
+                left: px(left - BORDER_PADDING - borderWidth),
+            });
+            setOverlayStyle(borderBottom, {
+                width: px(width + BORDER_PADDING * 2 + borderWidth),
+                height: px(BOTTOM_LABEL_HEIGHT),
+                top: px(top + height + BORDER_PADDING),
+                left: px(left - BORDER_PADDING - borderWidth),
+            });
+            setOverlayStyle(borderLeft, {
+                height: px(height + BORDER_PADDING * 2),
+                width: px(borderWidth),
+                top: px(top - BORDER_PADDING),
+                left: px(left - BORDER_PADDING - borderWidth),
+            });
+            setOverlayStyle(borderRight, {
+                height: px(height + BORDER_PADDING * 2),
+                width: px(borderWidth),
+                top: px(top - BORDER_PADDING),
+                left: px(left + width + BORDER_PADDING),
+            });
+            setOverlayStyle(selectionFill, {
+                top: px(top),
+                left: px(left),
+                width: px(width),
+                height: px(height),
+            });
 
-            addStyle(borderBottom, 'width', px(width + BORDER_PADDING * 2 + BORDER_WIDTH));
-            addStyle(borderBottom, 'height', px(12));
-            addStyle(borderBottom, 'top', px(top + height + BORDER_PADDING));
-            addStyle(borderBottom, 'left', px(left - BORDER_PADDING - BORDER_WIDTH));
-
-            addStyle(borderLeft, 'height', px(height + BORDER_PADDING * 2));
-            addStyle(borderLeft, 'width', px(5));
-            addStyle(borderLeft, 'top', px(top - BORDER_PADDING));
-            addStyle(borderLeft, 'left', px(left - BORDER_PADDING - BORDER_WIDTH));
-
-            addStyle(borderRight, 'height', px(height + BORDER_PADDING * 2));
-            addStyle(borderRight, 'width', px(5));
-            addStyle(borderRight, 'top', px(top - BORDER_PADDING));
-            addStyle(borderRight, 'left', px(left + width + BORDER_PADDING));
+            const documentWidth = document.documentElement.scrollWidth;
+            const documentHeight = document.documentElement.scrollHeight;
+            const dimGeometry = [
+                {
+                    top: '0px',
+                    left: '0px',
+                    width: px(documentWidth),
+                    height: px(Math.max(0, top)),
+                },
+                {
+                    top: px(top),
+                    left: px(left + width),
+                    width: px(Math.max(0, documentWidth - left - width)),
+                    height: px(height),
+                },
+                {
+                    top: px(top + height),
+                    left: '0px',
+                    width: px(documentWidth),
+                    height: px(Math.max(0, documentHeight - top - height)),
+                },
+                {
+                    top: px(top),
+                    left: '0px',
+                    width: px(Math.max(0, left)),
+                    height: px(height),
+                },
+            ];
+            pageDims.forEach((dim, index) => {
+                setOverlayStyle(dim, dimGeometry[index]);
+            });
 
             borderBottom.textContent = getTagPath(element);
             borderRight.target_elem = element;
@@ -369,19 +536,19 @@ function AdguardSelector(api = {}) {
             borderTop.target_elem = element;
             borderBottom.target_elem = element;
 
-            showBorders();
+            selectionVisible = true;
+            setSelectionDisplay('block');
+            if (printing) {
+                setPageOverlayDisplay('none');
+            }
         };
 
         /**
          * Removes borders
          */
         api.remove = function () {
-            if (borderTop && borderBottom && borderLeft && borderRight) {
-                hide(borderTop);
-                hide(borderBottom);
-                hide(borderLeft);
-                hide(borderRight);
-            }
+            selectionVisible = false;
+            setSelectionDisplay('none');
         };
 
         return api;
@@ -615,8 +782,9 @@ function AdguardSelector(api = {}) {
      *
      * @param onElementSelected callback function
      * @param selectionRenderImpl optional object contains selection presentation implementation
+     * @param selectionOptions optional selection presentation options
      */
-    api.init = function (onElementSelected, selectionRenderImpl) {
+    api.init = function (onElementSelected, selectionRenderImpl, selectionOptions = {}) {
         onElementSelectedHandler = onElementSelected;
         if (selectionRenderImpl && typeof selectionRenderImpl === 'object') {
             selectionRenderer = selectionRenderImpl;
@@ -625,7 +793,7 @@ function AdguardSelector(api = {}) {
         restrictedElements = ['html', 'body', 'head', 'base']
             .map((selector) => document.querySelector(selector));
 
-        selectionRenderer.init();
+        selectionRenderer.init(selectionOptions);
         setupEventHandlers();
         unbound = false;
     };

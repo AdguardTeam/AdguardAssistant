@@ -39,21 +39,19 @@
 @stroke-icons-product-icon-default: @product-primary-50;
 @stroke-inputs-inactive-input-stroke-default: @gray-30;
 
+@blocking-main-button-default: @product-primary-50;
+@blocking-main-button-hover: @product-primary-60;
+@blocking-secondary-button-hover: #F7F7F8;
+@blocking-choose-button-border: #6D757E;
+@blocking-rule-field-background: #F7F7F8;
+@blocking-rule-field-border: #292D321A;
+
 body {
   color: @text-main-text-main-default;
 }
 
 .main {
   background: @fills-backgrounds-cards-background-default;
-  &-popup {
-    &__btn {
-      background: @bg-color;
-      border: 1px solid @input-border;
-      &:hover {
-        background-color: @bg-hover;
-      }
-    }
-  }
   &-menu {
     &__btn {
       background-color: @bg-color;
@@ -212,6 +210,64 @@ input[type="checkbox"] {
     color: @text-main-text-main-disabled;
     background-color: @fills-buttons-secondary-card-button-default;
     border-color: @stroke-buttons-secondary-disabled;
+  }
+}
+
+.main--adjust textarea#filter-rule.form-control {
+  background-color: @blocking-rule-field-background;
+  border-color: @blocking-rule-field-border;
+
+  &:focus-visible {
+    outline: 2px solid @blocking-main-button-default;
+    outline-offset: 2px;
+  }
+}
+
+.main--blocking .btn-active {
+  color: @gray-0;
+  background-color: @blocking-main-button-default;
+  border-color: @blocking-main-button-default;
+  &:hover {
+    background-color: @blocking-main-button-hover;
+    border-color: @blocking-main-button-hover;
+  }
+  &:focus-visible {
+    background-color: @blocking-main-button-hover;
+    border-color: @blocking-main-button-hover;
+  }
+}
+
+.main--blocking .btn-default {
+  &:hover {
+    background-color: @blocking-secondary-button-hover;
+  }
+  &:focus-visible {
+    background-color: @blocking-secondary-button-hover;
+  }
+}
+
+.main--adjust #adg-preview,
+.main--preview #end-preview {
+  &::before {
+    color: @stroke-icons-gray-icons-default;
+  }
+}
+
+.main--choose #cancel-select-mode {
+  border-color: @blocking-choose-button-border;
+}
+
+.main-popup .start-select-mode.btn-active {
+  color: @gray-0;
+  background-color: @blocking-main-button-default;
+  border-color: @blocking-main-button-default;
+  &:hover {
+    background-color: @blocking-main-button-hover;
+    border-color: @blocking-main-button-hover;
+  }
+  &:focus-visible {
+    background-color: @blocking-main-button-hover;
+    border-color: @blocking-main-button-hover;
   }
 }
 

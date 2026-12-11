@@ -31,14 +31,41 @@
     "assistant_select_element": {
         "message": "Block an element"
     },
+    "assistant_select_element_title": {
+        "message": "Click an element you want to block"
+    },
+    "assistant_select_element_hint": {
+        "message": "AdGuard will create a user rule for it"
+    },
     "assistant_select_element_ext": {
         "message": "Click an element you want to block. AdGuard will create a user rule for it"
     },
     "assistant_select_element_cancel": {
         "message": "Cancel"
     },
+    "assistant_back": {
+        "message": "Back"
+    },
+    "assistant_close": {
+        "message": "Close"
+    },
+    "assistant_reduce": {
+        "message": "Reduce"
+    },
+    "assistant_expand": {
+        "message": "Expand"
+    },
+    "assistant_confirm": {
+        "message": "Confirm"
+    },
+    "assistant_mobile_selection_hint": {
+        "message": "Tap an element to block"
+    },
     "assistant_block_element": {
         "message": "Block an element"
+    },
+    "assistant_block_area": {
+        "message": "Select an area to block"
     },
     "assistant_block_element_explain": {
         "message": "Create an element blocking rule"
@@ -48,6 +75,9 @@
     },
     "assistant_extended_settings": {
         "message": "Advanced settings"
+    },
+    "assistant_copy_rule": {
+        "message": "Copy rule"
     },
     "assistant_apply_rule_to_all_sites": {
         "message": "Apply the rule to all websites"

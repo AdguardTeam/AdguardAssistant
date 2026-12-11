@@ -273,6 +273,7 @@ function UIUtils() {
      */
     const makeIframeDraggable = (iframe, handleElement) => {
         const iframeDoc = iframe.contentDocument;
+        const interactiveSelector = 'button, a, input, textarea, select, [role="button"]';
 
         const offset = Object.create(null);
 
@@ -300,6 +301,10 @@ function UIUtils() {
         };
 
         const onMouseDown = (e) => {
+            if (e.target && e.target.closest(interactiveSelector)) {
+                return;
+            }
+
             const eventPosition = getOriginalEvent(e);
             const rect = iframe.getBoundingClientRect();
 

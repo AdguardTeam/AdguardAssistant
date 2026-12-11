@@ -34,6 +34,7 @@ export default function SliderMenuControllerMobile(addRule, iframe) {
         if (this.classList.contains('active')) {
             removeClass(selectedElement, 'sg_hide_element');
             removeClass(this, 'active');
+            this.setAttribute('aria-pressed', 'false');
             selector.selectElement(selectedElement);
             contentDocument.querySelector('.adg-plus').removeAttribute('disabled');
             contentDocument.querySelector('.adg-minus').removeAttribute('disabled');
@@ -41,6 +42,7 @@ export default function SliderMenuControllerMobile(addRule, iframe) {
         } else {
             addClass(selectedElement, 'sg_hide_element');
             addClass(this, 'active');
+            this.setAttribute('aria-pressed', 'true');
             contentDocument.querySelector('.adg-plus').setAttribute('disabled', 'disabled');
             contentDocument.querySelector('.adg-minus').setAttribute('disabled', 'disabled');
             contentDocument.querySelector('.adg-close').setAttribute('disabled', 'disabled');
@@ -105,7 +107,7 @@ export default function SliderMenuControllerMobile(addRule, iframe) {
 
     const bindEvents = () => {
         const menuEvents = {
-            '.adg-close': iframeCtrl.showSelectorMenu,
+            '.adg-close': iframeCtrl.removeIframe,
             '.adg-preview': showPreview,
             '.adg-accept': blockElement,
             '.adg-plus': plus,

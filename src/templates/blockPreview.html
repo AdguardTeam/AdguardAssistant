@@ -1,20 +1,19 @@
-<div class="main">
-    <div class="main_close">
-        <svg>
-            <use xlink:href="#icon-cross" />
-        </svg>
+<div class="main main--blocking main--preview">
+    <div class="head" id="drag-handle">
+        <button class="main_back adg-back" id="back-to-adjust" type="button" i18n-title="assistant_back">
+            <svg>
+                <use xlink:href="#icon-arrow-left" />
+            </svg>
+        </button>
+        <button class="main_close adg-close" id="close-button" type="button" i18n-title="assistant_close">
+            <svg>
+                <use xlink:href="#icon-cross" />
+            </svg>
+        </button>
+        <div i18n="assistant_preview" class="head_title"></div>
     </div>
-
-    <div class="head">
-        <div i18n="assistant_preview_header" class="head_title">
-        </div>
-        <div i18n="assistant_preview_header_info" class="head_text">
-        </div>
-    </div>
-
     <div class="foot">
-        <button i18n="assistant_block" class="btn btn-cancel" id="block-element" type="button"></button>
-        <button i18n="assistant_preview_end" class="btn btn-default" id="end-preview" type="button"></button>
-        <button i18n="assistant_another_element" class="btn btn-primary" id="select-another-element" type="button"></button>
+        <button i18n="assistant_block" type="button" class="btn btn-active" id="block-element"></button>
+        <button i18n="assistant_preview_end" type="button" class="btn btn-default" id="end-preview"></button>
     </div>
 </div>

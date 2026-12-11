@@ -29,11 +29,6 @@ export default function BlockPreviewController(addRule, iframe) {
         iframeCtrl.removeIframe();
     };
 
-    const selectAnotherElement = () => {
-        showElement();
-        iframeCtrl.showSelectorMenu();
-    };
-
     const blockElement = (e) => {
         if (!isTrustedEvent(e)) {
             return;
@@ -56,7 +51,7 @@ export default function BlockPreviewController(addRule, iframe) {
     const bindEvents = () => {
         const menuEvents = {
             '.main_close': close,
-            '#select-another-element': selectAnotherElement,
+            '#back-to-adjust': showDetailedMenu,
             '#end-preview': showDetailedMenu,
             '#block-element': blockElement,
         };

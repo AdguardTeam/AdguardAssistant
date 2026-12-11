@@ -14,7 +14,7 @@ import gm from './gm';
 import uiValidationUtils from './utils/ui-validation-utils';
 import selector from './adguard-selector';
 import uiUtils from './utils/ui-utils';
-import localization from './localization';
+import { localizeDocument } from './localization';
 import adguardRulesConstructor from './adguard-rules-constructor';
 
 /**
@@ -40,9 +40,8 @@ function IframeController() {
     let currentItem = null;
     const iframeMaxWidth = 320;
     const iframeMaxHeight = 407;
-    let menuMaxWidth = 600;
+    let menuMaxWidth = 400;
     const menuMaxHeight = 640;
-    const menuInitialHeight = 252;
     const detailedMenuInitialHeight = 355;
     let settingsMaxWidth = 458;
     const iframePositionOffset = 20;
@@ -208,16 +207,13 @@ function IframeController() {
         body.appendChild(view);
     };
 
-    const localize = () => {
-        const elements = iframe.contentDocument.querySelectorAll('[i18n]');
-        for (let i = 0; i < elements.length; i += 1) {
-            const message = localization.getMessage(elements[i].getAttribute('i18n'));
-            localization.translateElement(elements[i], message);
-        }
-    };
-
     const resizeIframe = (width, height) => {
         const frame = iframe;
+
+        if (width) {
+            frame.width = width;
+            frame.style.setProperty('width', `${width}px`, 'important');
+        }
 
         // setting iframe height dynamically based on inner content
         if (height === 'auto' || !height) {
@@ -242,11 +238,6 @@ function IframeController() {
             height = measured || iframeMaxHeight;
         }
 
-        if (width) {
-            frame.width = width;
-            frame.style.setProperty('width', `${width}px`, 'important');
-        }
-
         if (height) {
             frame.height = height;
             frame.style.setProperty('height', `${height}px`, 'important');
@@ -268,7 +259,7 @@ function IframeController() {
             );
             view.appendChild(stylesElement);
             appendContent(view);
-            localize();
+            localizeDocument(iframe.contentDocument);
             if (!options) {
                 // eslint-disable-next-line no-param-reassign
                 options = {};
@@ -382,7 +373,7 @@ function IframeController() {
     };
 
     const showSelectorMenu = () => {
-        const controller = new SelectorMenuController(ioc.get('iframeController'));
+        const controller = new SelectorMenuController(ioc.get('iframeController'), { dimPage: true });
         const options = {
             dragElement: '.head',
             includeSvgIcons: true,
@@ -392,7 +383,7 @@ function IframeController() {
             settings.MenuItemsNames.SelectorMenu,
             controller,
             menuMaxWidth,
-            menuInitialHeight,
+            'auto',
             options,
         );
         setCloseEventIfNotHitIframe(false);

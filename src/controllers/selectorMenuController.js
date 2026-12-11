@@ -3,10 +3,14 @@ import selector from '../adguard-selector';
 
 /**
  * Selector menu controller
- * @returns {{init: init}}
+ * @param {Object} iframe Iframe controller.
+ * @param {Object} [selectionOptions] Selection rendering options.
+ * @param {number} [selectionOptions.borderWidth] Plain frame width in pixels.
+ * @param {boolean} [selectionOptions.dimPage] Whether to dim the page around the selection.
+ * @returns {{init: init, startSelector: startSelector}}
  * @constructor
  */
-export default function SelectorMenuController(iframe) {
+export default function SelectorMenuController(iframe, selectionOptions = {}) {
     let contentDocument = null;
     const iframeCtrl = iframe;
 
@@ -17,7 +21,7 @@ export default function SelectorMenuController(iframe) {
     const bindEvents = () => {
         const menuEvents = {
             '.main_close': close,
-            '.btn-default': close,
+            '#cancel-select-mode': close,
         };
         Object.keys(menuEvents).forEach((item) => {
             const elems = contentDocument.querySelectorAll(item);
@@ -29,9 +33,14 @@ export default function SelectorMenuController(iframe) {
         iframeCtrl.showSliderMenu(element);
     };
 
+    /**
+     * Restarts element selection with the configured rendering options.
+     *
+     * @returns {void}
+     */
     const startSelector = () => {
-        selector.reset();
-        selector.init(onElementSelected);
+        selector.close();
+        selector.init(onElementSelected, undefined, selectionOptions);
     };
 
     /*
@@ -44,8 +53,6 @@ export default function SelectorMenuController(iframe) {
         bindEvents();
         startSelector();
     };
-
-    iframeCtrl.onCloseMenu.attach(selector.close);
 
     return {
         init,

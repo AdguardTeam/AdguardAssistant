@@ -140,4 +140,25 @@ function Localization() {
 
 const localization = new Localization();
 
+/**
+ * Translates text and accessible names in a document.
+ *
+ * @param {Document} document Document to translate.
+ * @returns {void}
+ */
+export const localizeDocument = (document) => {
+    const elements = document.querySelectorAll('[i18n]');
+    for (let i = 0; i < elements.length; i += 1) {
+        const message = localization.getMessage(elements[i].getAttribute('i18n'));
+        localization.translateElement(elements[i], message);
+    }
+
+    const elementsWithTitle = document.querySelectorAll('[i18n-title]');
+    for (let i = 0; i < elementsWithTitle.length; i += 1) {
+        const title = localization.getMessage(elementsWithTitle[i].getAttribute('i18n-title'));
+        elementsWithTitle[i].setAttribute('title', title);
+        elementsWithTitle[i].setAttribute('aria-label', title);
+    }
+};
+
 export default localization;

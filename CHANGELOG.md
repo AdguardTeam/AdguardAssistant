@@ -13,6 +13,9 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 
 ### Changed
 
+- Redesigned the element-blocking popup with compact desktop and mobile
+  layouts, clearer selection highlighting, and a copyable rule field.
+
 ### Deprecated
 
 ### Removed

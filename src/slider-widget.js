@@ -12,6 +12,7 @@ function SliderWidget(api = {}) {
     const HANDLE_CLASS = 'adg-slide_handle';
     const TICK_CLASS = 'adg-slide_tick';
     const TICK_ACTIVE_CLASS = `${TICK_CLASS} ${TICK_CLASS}--active`;
+    const SEGMENT_COUNT = 12;
 
     // Horizontal padding of the track, should match with .adg-slide_track class in CSS
     const TRACK_OFFSET = 28;
@@ -46,14 +47,15 @@ function SliderWidget(api = {}) {
         // Update handle position
         const trackWidth = track.offsetWidth - (TRACK_OFFSET * 2);
         const valueRange = max - min;
-        const valuePercentage = (value - min) / valueRange;
+        const valuePercentage = valueRange === 0 ? 0 : (value - min) / valueRange;
         const handlePosition = (valuePercentage * trackWidth) + TRACK_OFFSET;
         handle.style.left = `${handlePosition}px`;
+        handle.setAttribute('aria-valuenow', String(value));
 
-        // Activate all ticks up to the new value
+        // Activate the percentage of the fixed segments up to the new value
+        const activeSegmentCount = Math.round(valuePercentage * SEGMENT_COUNT);
         for (let i = 0; i < ticks.length; i += 1) {
-            // Add `min`, because ticks are 0-based, but values are starts from `min`
-            if (i + min < value) {
+            if (i < activeSegmentCount) {
                 ticks[i].setAttribute('class', TICK_ACTIVE_CLASS);
             } else {
                 ticks[i].setAttribute('class', TICK_CLASS);
@@ -67,12 +69,14 @@ function SliderWidget(api = {}) {
      * @param {number} newValue Value to set for slider.
      */
     const activateValue = (newValue) => {
-        // Do nothing if the value is the same
-        if (newValue === value) {
+        const clampedValue = Math.min(Math.max(newValue, min), max);
+
+        // Do nothing if the clamped value is the same
+        if (clampedValue === value) {
             return;
         }
 
-        updateSliderUi(newValue);
+        updateSliderUi(clampedValue);
 
         onValueChanged(value);
     };
@@ -93,6 +97,10 @@ function SliderWidget(api = {}) {
         // Render handle
         handle = protectedApi.createElement('div');
         handle.setAttribute('class', HANDLE_CLASS);
+        handle.setAttribute('role', 'slider');
+        handle.setAttribute('tabindex', '0');
+        handle.setAttribute('aria-valuemin', String(min));
+        handle.setAttribute('aria-valuemax', String(max));
 
         // Render track
         track = protectedApi.createElement('div');
@@ -101,9 +109,8 @@ function SliderWidget(api = {}) {
         placeholder.appendChild(track);
 
         // Render ticks
-        const tickCount = max - min;
         ticks = [];
-        for (let i = 0; i < tickCount; i += 1) {
+        for (let i = 0; i < SEGMENT_COUNT; i += 1) {
             const tick = protectedApi.createElement('div');
             tick.setAttribute('class', TICK_CLASS);
             track.appendChild(tick);
@@ -118,6 +125,31 @@ function SliderWidget(api = {}) {
 
         clueMax.addEventListener('click', () => {
             activateValue(max);
+        });
+
+        handle.addEventListener('keydown', (event) => {
+            let newValue;
+            switch (event.key) {
+                case 'ArrowRight':
+                case 'ArrowUp':
+                    newValue = value + 1;
+                    break;
+                case 'ArrowLeft':
+                case 'ArrowDown':
+                    newValue = value - 1;
+                    break;
+                case 'Home':
+                    newValue = min;
+                    break;
+                case 'End':
+                    newValue = max;
+                    break;
+                default:
+                    return;
+            }
+
+            event.preventDefault();
+            activateValue(newValue);
         });
 
         // Track dragging logic using pointer events with pointer capture

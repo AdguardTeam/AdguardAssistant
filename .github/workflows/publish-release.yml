@@ -199,12 +199,11 @@ jobs:
           # The `changelog` output holds only the stable section, which is
           # often empty because the beta release took the entries.
           notes: ${{ needs.tag.outputs.release-notes }}
-          # `assistant.tgz` exists on stable tags only. An empty selector is
-          # skipped by the action; a missing file warns.
-          files: |
-            artifacts/assistant.user.js
-            artifacts/assistant.meta.js
-            ${{ !contains(needs.tag.outputs.tag, '-beta') && 'artifacts/assistant.tgz' || '' }}
+          # The `artifacts/` directory holds exactly the files this job
+          # produces: `assistant.user.js` and `assistant.meta.js` on both
+          # channels, plus `assistant.tgz` on stable tags. Enumerating the
+          # directory keeps the preview from drifting from the upload steps.
+          files: artifacts
           changelog-path: CHANGELOG.md
           changelog-ref: ${{ needs.tag.outputs.tag }}
           product: AdGuard Assistant (${{ contains(needs.tag.outputs.tag, '-beta') && 'beta' || 'release' }})

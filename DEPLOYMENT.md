@@ -60,6 +60,20 @@ environments and their reviewers are managed as code in
 `terraform-github` (see `team_extensions.tf` in
 https://github.com/AdGuardSoftwareLimited/terraform-github).
 
+Before the deployment gates, the `build` job calls the shared
+[`show-release-contents`] action at the end of the job. The action prints the Release contents / Release
+notes / Changelog annotations and a `### Release contents` job summary on the
+run page, so a reviewer sees what the release contains before approving
+`beta-static`, `production-static`, or `npm`; the approval dialog itself does
+not show them. The preview lists `assistant.user.js` and `assistant.meta.js`,
+plus `assistant.tgz` on stable tags. Its notes are the same `release-notes`
+value as the GitHub Release body: for a stable tag, that value joins the
+sections of the betas released since the previous stable release, so a stable
+release whose entries are in the beta section is not shown as empty. The
+changelog link uses the tag, which the `tag` job creates before the build.
+Because the step belongs to `build`, a failure stops the release before any
+deployment starts.
+
 Two GitHub Releases are created for every published version:
 
 - **Private (this repository)** — the release of record, created by the
@@ -332,3 +346,8 @@ Pipeline failures are reported to Slack (`#adguard-extension-vcs`) by the
 - [DEVELOPMENT.md](./DEVELOPMENT.md) — Local setup, build, and test
 - [AGENTS.md](./AGENTS.md) — Code guidelines and contribution rules
 - [CHANGELOG.md](./CHANGELOG.md) — Version history (drives release tags)
+- [`show-release-contents`] — Shared release preview action called by the
+  build job
+
+[`show-release-contents`]:
+  https://github.com/AdGuardSoftwareLimited/ext-shared-actions/tree/master/.github/actions/show-release-contents

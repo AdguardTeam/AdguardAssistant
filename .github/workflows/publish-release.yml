@@ -197,20 +197,25 @@ jobs:
           # The GitHub Release body uses `release-notes`: for a stable tag it
           # joins the sections of the betas since the previous stable release.
           # The `changelog` output holds only the stable section, which is
-          # often empty because the beta release took the entries.
+          # often empty because the beta release took the entries. An empty
+          # section is valid: the action prints a `No release notes` warning
+          # and `_No changelog entries for this version._`, and the step passes.
           notes: ${{ needs.tag.outputs.release-notes }}
-          # The `artifacts/` directory holds exactly the files this job
-          # produces: `assistant.user.js` and `assistant.meta.js` on both
-          # channels, plus `assistant.tgz` on stable tags. Enumerating the
-          # directory keeps the preview from drifting from the upload steps.
-          files: artifacts
+          # One selector per published file: the action warns for each
+          # selector that does not exist, so a missing file is reported before
+          # the approval. `assistant.tgz` is built on stable tags only; the
+          # empty selector on beta is skipped by the action.
+          files: |
+            artifacts/assistant.user.js
+            artifacts/assistant.meta.js
+            ${{ !contains(needs.tag.outputs.tag, '-beta') && 'artifacts/assistant.tgz' || '' }}
           changelog-path: CHANGELOG.md
           changelog-ref: ${{ needs.tag.outputs.tag }}
           product: AdGuard Assistant (${{ contains(needs.tag.outputs.tag, '-beta') && 'beta' || 'release' }})
           extra-summary-rows: |
             | Channel | `${{ contains(needs.tag.outputs.tag, '-beta') && 'beta' || 'release' }}` |
             | Approval | `${{ contains(needs.tag.outputs.tag, '-beta') && 'beta-static' || 'production-static' }}` environment on this channel; `npm` environment on stable tags |
-            | Not gated | `tag` (git tag push) completes before the build; `gh-release` (private release), `mirror-and-release` (public mirror), and the `notify-*` jobs run without the approval |
+            | Not gated | `tag` (git tag push) completes before the build; `mirror-and-release` (public mirror) and the failure notifiers (`notify-failure`, `notify-tag-failure`) run regardless of the approval; `gh-release` and `notify-success` wait for the deploy gates |
 
   deploy-static:
     # Deploys to the beta channel for beta tags (with `-beta` suffix)

@@ -72,9 +72,13 @@ plus `assistant.tgz` on stable tags. Its notes are the same
 content lines followed by `…`: for a stable tag, that value joins the
 sections of the betas released since the previous stable release, so a
 stable release whose entries are in the beta section is not shown as
-empty. The changelog link uses the tag, which the `tag` job creates
-before the build. Because the step belongs to `build`, a failure stops
-the release before any deployment starts.
+empty. An empty changelog section (for example the empty
+`## [4.4.18-beta.0]`) is still a passing build: the action writes
+`_No changelog entries for this version._` to the summary and prints a
+`No release notes` warning instead of the Release notes annotation. The
+changelog link uses the tag, which the `tag` job creates before the
+build. Because the step belongs to `build`, a failure stops the release
+before any deployment starts.
 
 Two GitHub Releases are created for every published version:
 

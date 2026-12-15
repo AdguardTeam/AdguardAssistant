@@ -72,8 +72,9 @@ plus `assistant.tgz` on stable tags. Its notes are the same
 content lines followed by `…`: for a stable tag, that value joins the
 sections of the betas released since the previous stable release, so a
 stable release whose entries are in the beta section is not shown as
-empty. An empty changelog section (for example the empty
-`## [4.4.18-beta.0]`) is still a passing build: the action writes
+empty. An empty notes value is still a passing build: for example the
+empty beta section `## [4.4.18-beta.0]` has no entries, so
+`release-notes` equals the empty `changelog`; the action writes
 `_No changelog entries for this version._` to the summary and prints a
 `No release notes` warning instead of the Release notes annotation. The
 changelog link uses the tag, which the `tag` job creates before the

@@ -173,6 +173,52 @@ jobs:
             artifacts/assistant.tgz
           retention-days: 1
 
+      # Show the reviewer what the release contains. `deploy-static` and
+      # `deploy-npm` need this job and pause for approval in the beta-static,
+      # production-static, and npm environments, so the annotations and the
+      # job summary are visible before anyone approves. The shared action maps
+      # every input to `env:`, so tag- and changelog-derived strings are never
+      # interpolated into the shell; `extra-summary-rows` is the exception: the
+      # action renders it raw into the summary, so it must stay trusted
+      # configuration (channel, approval, job names). A real failure stops the
+      # release on purpose: an approval must not proceed without the preview.
+      - name: Show release contents
+        uses: AdGuardSoftwareLimited/ext-shared-actions/.github/actions/show-release-contents@master
+        with:
+          # Plain semver parsed from CHANGELOG.md by the tag job and injected
+          # into package.json for this build.
+          version: ${{ needs.tag.outputs.version }}
+          # The tag job runs before this one and has already created the tag,
+          # so the changelog link resolves for the reviewer.
+          tag: ${{ needs.tag.outputs.tag }}
+          # Stable tags publish the npm package under the default `latest`
+          # dist-tag; beta tags skip npm, so the row is omitted.
+          dist-tag: ${{ !contains(needs.tag.outputs.tag, '-beta') && 'latest' || '' }}
+          # The GitHub Release body uses `release-notes`: for a stable tag it
+          # joins the sections of the betas since the previous stable release.
+          # The `changelog` output holds only the stable section, which is
+          # often empty because the beta release took the entries. An empty
+          # `notes` value (for example the empty beta section, where
+          # `release-notes` equals `changelog`) is valid: the action prints a
+          # `No release notes` warning and `_No changelog entries for this
+          # version._`, and the step passes.
+          notes: ${{ needs.tag.outputs.release-notes }}
+          # One selector per published file: the action warns for each
+          # selector that does not exist, so a missing file is reported before
+          # the approval. `assistant.tgz` is built on stable tags only; the
+          # empty selector on beta is skipped by the action.
+          files: |
+            artifacts/assistant.user.js
+            artifacts/assistant.meta.js
+            ${{ !contains(needs.tag.outputs.tag, '-beta') && 'artifacts/assistant.tgz' || '' }}
+          changelog-path: CHANGELOG.md
+          changelog-ref: ${{ needs.tag.outputs.tag }}
+          product: AdGuard Assistant (${{ contains(needs.tag.outputs.tag, '-beta') && 'beta' || 'release' }})
+          extra-summary-rows: |
+            | Channel | `${{ contains(needs.tag.outputs.tag, '-beta') && 'beta' || 'release' }}` |
+            | Approval | `${{ contains(needs.tag.outputs.tag, '-beta') && 'beta-static' || 'production-static' }}` environment on this channel; `npm` environment on stable tags |
+            | Not gated | `tag` (git tag push) completes before the build; `mirror-and-release` (public mirror) and the failure notifiers (`notify-failure`, `notify-tag-failure`) run regardless of the approval; `gh-release` and `notify-success` wait for the deploy gates |
+
   deploy-static:
     # Deploys to the beta channel for beta tags (with `-beta` suffix)
     # or to the release channel for stable tags. Both environments are

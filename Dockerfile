@@ -1,22 +1,24 @@
 # Keep the puppeteer version in pnpm-lock.yaml in sync with the puppeteer-runner
 # image tag so the pre-installed Chrome matches and npx puppeteer browsers
 # install becomes a no-op.
-FROM adguard/puppeteer-runner:22.23.5--24.35.0--0 AS base-puppeteer
-FROM adguard/node-ssh:22.23--0 AS base
+FROM adguard/puppeteer-runner:22.23.5--24.35.0--1 AS base-puppeteer
+FROM adguard/node-ssh:22.23--1 AS base
 
 WORKDIR /assistant
 
-ENV npm_config_store_dir=/pnpm-store
+ENV pnpm_config_store_dir=/pnpm-store
 
 # ============================================================================
 # Stage: deps
-# Install dependencies, cached until package.json/pnpm-lock.yaml changes
-# NOTE: puppeteer requires postinstall (downloads Chrome), so we use
-# a puppeteer-runner base for the test stage only.
+# Install dependencies, cached until package.json, pnpm-lock.yaml, or
+# pnpm-workspace.yaml changes.
+# NOTE: allowBuilds in pnpm-workspace.yaml disables dependency build scripts.
+# The test stage uses a puppeteer-runner base and installs Chrome explicitly
+# with `npx puppeteer browsers install chrome`.
 # ============================================================================
 FROM base AS deps
 
-COPY package.json pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 
 RUN --mount=type=cache,target=/pnpm-store,id=assistant-pnpm \
     pnpm install \
@@ -40,9 +42,9 @@ FROM base-puppeteer AS test-base
 
 WORKDIR /assistant
 
-ENV npm_config_store_dir=/pnpm-store
+ENV pnpm_config_store_dir=/pnpm-store
 
-COPY package.json pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 
 RUN --mount=type=cache,target=/pnpm-store,id=assistant-pnpm \
     pnpm install \

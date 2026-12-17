@@ -219,7 +219,8 @@ UI Layer (button.js, iframe.js / iframe.mobile.js)
      ↓
 Controllers (mainMenuController.js, selectorMenuController.js,
              sliderMenuController.js, settingsMenuController.js,
-             blockPreviewController.js, sliderMenuControllerMobile.js)
+             blockPreviewController.js, sliderMenuControllerMobile.js,
+             selectionHintControllerMobile.js)
      ↓
 Domain Logic (adguard-selector.js, adguard-rules-constructor.js, slider-widget.js)
      ↓

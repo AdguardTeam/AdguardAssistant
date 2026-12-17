@@ -31,20 +31,8 @@
     "assistant_select_element": {
         "message": "封鎖元件"
     },
-    "assistant_select_element_ext": {
-        "message": "點選想要封鎖的元件。AdGuard 將創建一條使用者規則。"
-    },
     "assistant_select_element_cancel": {
         "message": "取消"
-    },
-    "assistant_block_element": {
-        "message": "封鎖元件"
-    },
-    "assistant_block_element_explain": {
-        "message": "建立元件封鎖規則"
-    },
-    "assistant_slider_explain": {
-        "message": "移動滑塊以調整框架大小"
     },
     "assistant_extended_settings": {
         "message": "進階設定"
@@ -58,9 +46,6 @@
     "assistant_block_similar": {
         "message": "封鎖相似之物"
     },
-    "assistant_another_element": {
-        "message": "選擇不同的元件"
-    },
     "assistant_preview": {
         "message": "預覽"
     },
@@ -69,12 +54,6 @@
     },
     "assistant_settings": {
         "message": "助理設定"
-    },
-    "assistant_preview_header": {
-        "message": "預覽已封鎖元件"
-    },
-    "assistant_preview_header_info": {
-        "message": "檢查該元件是否被正確封鎖"
     },
     "assistant_preview_end": {
         "message": "離開預覽"
@@ -129,5 +108,50 @@
     },
     "settings_save": {
         "message": "儲存更改"
+    },
+    "assistant_select_element_title": {
+        "message": "點擊您想要封鎖的元素"
+    },
+    "assistant_select_element_hint": {
+        "message": "AdGuard 會為其建立使用者規則"
+    },
+    "assistant_back": {
+        "message": "返回"
+    },
+    "assistant_close": {
+        "message": "關閉"
+    },
+    "assistant_reduce": {
+        "message": "縮小"
+    },
+    "assistant_expand": {
+        "message": "擴大"
+    },
+    "assistant_confirm": {
+        "message": "確認"
+    },
+    "assistant_mobile_selection_hint": {
+        "message": "點擊要封鎖的元素"
+    },
+    "assistant_block_area": {
+        "message": "選擇要封鎖的區域"
+    },
+    "assistant_copy_rule": {
+        "message": "複製規則"
+    },
+    "assistant_copied": {
+        "message": "已複製"
+    },
+    "assistant_copy_failed": {
+        "message": "無法複製規則"
+    },
+    "assistant_rule": {
+        "message": "封鎖規則"
+    },
+    "assistant_slider_min": {
+        "message": "最小"
+    },
+    "assistant_slider_max": {
+        "message": "最大"
     }
 }

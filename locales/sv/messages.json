@@ -31,20 +31,8 @@
     "assistant_select_element": {
         "message": "Blockera ett element"
     },
-    "assistant_select_element_ext": {
-        "message": "Klicka på ett element du vill blockera. AdGuard skapar en användarregel för det"
-    },
     "assistant_select_element_cancel": {
         "message": "Avbryt"
-    },
-    "assistant_block_element": {
-        "message": "Blockera ett element"
-    },
-    "assistant_block_element_explain": {
-        "message": "Skapa en blockeringsregel för element"
-    },
-    "assistant_slider_explain": {
-        "message": "Flytta reglaget för att justera ramens storlek"
     },
     "assistant_extended_settings": {
         "message": "Avancerade val"
@@ -58,9 +46,6 @@
     "assistant_block_similar": {
         "message": "Blockera liknande"
     },
-    "assistant_another_element": {
-        "message": "Markera ett annat annonselement"
-    },
     "assistant_preview": {
         "message": "Förhandsgranska"
     },
@@ -69,12 +54,6 @@
     },
     "assistant_settings": {
         "message": "Assistentval"
-    },
-    "assistant_preview_header": {
-        "message": "Förhandsgranska blockerad element"
-    },
-    "assistant_preview_header_info": {
-        "message": "Kontrollera om elementet är blockerat korrekt"
     },
     "assistant_preview_end": {
         "message": "Avsluta förhandsgranskningen"

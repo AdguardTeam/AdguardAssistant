@@ -31,20 +31,8 @@
     "assistant_select_element": {
         "message": "Bloquer un élément"
     },
-    "assistant_select_element_ext": {
-        "message": "Cliquez sur l'élément à bloquer. AdGuard créera une règle utilisateur pour cet élément"
-    },
     "assistant_select_element_cancel": {
         "message": "Annuler"
-    },
-    "assistant_block_element": {
-        "message": "Bloquer un élément"
-    },
-    "assistant_block_element_explain": {
-        "message": "Créer une règle de blocage d'élément"
-    },
-    "assistant_slider_explain": {
-        "message": "Déplacez le curseur pour ajuster la taille du cadre"
     },
     "assistant_extended_settings": {
         "message": "Paramétrages avancés "
@@ -58,9 +46,6 @@
     "assistant_block_similar": {
         "message": "Blocage des objets similaires "
     },
-    "assistant_another_element": {
-        "message": "Sélectionner un élément différent"
-    },
     "assistant_preview": {
         "message": "Previsualisation "
     },
@@ -69,12 +54,6 @@
     },
     "assistant_settings": {
         "message": "Réglages de l'Assistant AdGuard"
-    },
-    "assistant_preview_header": {
-        "message": "Aperçu de l'élément bloqué"
-    },
-    "assistant_preview_header_info": {
-        "message": "Vérifiez si l'élément est correctement bloqué"
     },
     "assistant_preview_end": {
         "message": "Sortir de la previsualisation "
@@ -129,5 +108,50 @@
     },
     "settings_save": {
         "message": "Sauvegarder les modifications "
+    },
+    "assistant_select_element_title": {
+        "message": "Cliquez sur un élément que vous souhaitez bloquer"
+    },
+    "assistant_select_element_hint": {
+        "message": "AdGuard créera une règle utilisateur pour celui-ci"
+    },
+    "assistant_back": {
+        "message": "Retour"
+    },
+    "assistant_close": {
+        "message": "Fermer"
+    },
+    "assistant_reduce": {
+        "message": "Réduire"
+    },
+    "assistant_expand": {
+        "message": "Agrandir"
+    },
+    "assistant_confirm": {
+        "message": "Confirmer"
+    },
+    "assistant_mobile_selection_hint": {
+        "message": "Touchez un élément à bloquer"
+    },
+    "assistant_block_area": {
+        "message": "Sélectionnez une zone à bloquer"
+    },
+    "assistant_copy_rule": {
+        "message": "Copier la règle"
+    },
+    "assistant_copied": {
+        "message": "Copié"
+    },
+    "assistant_copy_failed": {
+        "message": "Impossible de copier la règle"
+    },
+    "assistant_rule": {
+        "message": "Règle de blocage"
+    },
+    "assistant_slider_min": {
+        "message": "Min"
+    },
+    "assistant_slider_max": {
+        "message": "Max"
     }
 }

@@ -31,20 +31,8 @@
     "assistant_select_element": {
         "message": "Bloqueja un element"
     },
-    "assistant_select_element_ext": {
-        "message": "Fes clic en un element que vulguis bloquejar. AdGuard crearà una regla d'usuari per a això"
-    },
     "assistant_select_element_cancel": {
         "message": "Cancel·lar"
-    },
-    "assistant_block_element": {
-        "message": "Bloqueja un element"
-    },
-    "assistant_block_element_explain": {
-        "message": "Crea una regla de bloqueig d'elements"
-    },
-    "assistant_slider_explain": {
-        "message": "Mou el control lliscant per ajustar la mida del marc"
     },
     "assistant_extended_settings": {
         "message": "Configuració avançada"
@@ -58,9 +46,6 @@
     "assistant_block_similar": {
         "message": "Bloquejar element similar"
     },
-    "assistant_another_element": {
-        "message": "Seleccioneu un element diferent"
-    },
     "assistant_preview": {
         "message": "Vista prèvia"
     },
@@ -69,12 +54,6 @@
     },
     "assistant_settings": {
         "message": "Configuració de l'assistent"
-    },
-    "assistant_preview_header": {
-        "message": "Previsualitza l'element bloquejat"
-    },
-    "assistant_preview_header_info": {
-        "message": "Comproveu si l'element està bloquejat correctament"
     },
     "assistant_preview_end": {
         "message": "Sortir de la vista prèvia"

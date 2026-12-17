@@ -286,44 +286,6 @@ function AdguardSelector(api = {}) {
         };
 
         /**
-         * Returns the fill and page-dimming layers.
-         *
-         * @returns {Element[]} New selection overlays.
-         */
-        const getPageOverlays = function () {
-            return [selectionFill, ...pageDims].filter(Boolean);
-        };
-
-        /**
-         * Changes only the new overlays' visibility.
-         *
-         * @param {string} display CSS display value.
-         */
-        const setPageOverlayDisplay = function (display) {
-            getPageOverlays().forEach((element) => {
-                setOverlayStyle(element, { display });
-            });
-        };
-
-        /**
-         * Hides new overlays while the document is printed.
-         */
-        const beforePrintHandler = function () {
-            printing = true;
-            setPageOverlayDisplay('none');
-        };
-
-        /**
-         * Restores new overlays if a selection is still active.
-         */
-        const afterPrintHandler = function () {
-            printing = false;
-            if (selectionVisible) {
-                setPageOverlayDisplay('block');
-            }
-        };
-
-        /**
          * Changes overlay visibility with an important inline declaration.
          *
          * @param {string} display CSS display value.
@@ -332,6 +294,24 @@ function AdguardSelector(api = {}) {
             getSelectionLayers().forEach((element) => {
                 setOverlayStyle(element, { display });
             });
+        };
+
+        /**
+         * Hides every selection layer while the document is printed.
+         */
+        const beforePrintHandler = function () {
+            printing = true;
+            setSelectionDisplay('none');
+        };
+
+        /**
+         * Restores the current selection after printing.
+         */
+        const afterPrintHandler = function () {
+            printing = false;
+            if (selectionVisible) {
+                setSelectionDisplay('block');
+            }
         };
 
         /**
@@ -537,10 +517,7 @@ function AdguardSelector(api = {}) {
             borderBottom.target_elem = element;
 
             selectionVisible = true;
-            setSelectionDisplay('block');
-            if (printing) {
-                setPageOverlayDisplay('none');
-            }
+            setSelectionDisplay(printing ? 'none' : 'block');
         };
 
         /**

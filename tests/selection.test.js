@@ -572,7 +572,7 @@ test('hostile page CSS cannot hide selection overlays', (assert) => {
     }
 });
 
-test('printing hides new overlays and afterprint restores the current selection', (assert) => {
+test('printing hides all selection layers and afterprint restores the current selection', (assert) => {
     const target = createPageTarget();
 
     try {
@@ -580,23 +580,26 @@ test('printing hides new overlays and afterprint restores the current selection'
         selector.selectElement(target);
 
         const overlays = Array.from(document.querySelectorAll('.adguard-selection-fill, .adguard-page-dim'));
+        const frames = getFrames(target);
+        const selectionLayers = [...frames, ...overlays];
         assert.strictEqual(overlays.length, 5, 'The current selection has five new overlays');
+        assert.strictEqual(frames.length, 4, 'The current selection has four frame sides');
 
         window.dispatchEvent(new Event('beforeprint'));
-        overlays.forEach((overlay) => {
+        selectionLayers.forEach((layer) => {
             assert.strictEqual(
-                window.getComputedStyle(overlay).display,
+                window.getComputedStyle(layer).display,
                 'none',
-                'Printing hides a new overlay despite its important inline display style',
+                'Printing hides every selection layer despite its important inline display style',
             );
         });
 
         window.dispatchEvent(new Event('afterprint'));
-        overlays.forEach((overlay) => {
+        selectionLayers.forEach((layer) => {
             assert.strictEqual(
-                window.getComputedStyle(overlay).display,
+                window.getComputedStyle(layer).display,
                 'block',
-                'Afterprint restores the current selection overlay',
+                'Afterprint restores the current selection layer',
             );
         });
         const restoredOverlays = Array.from(document.querySelectorAll('.adguard-selection-fill, .adguard-page-dim'));
@@ -606,12 +609,12 @@ test('printing hides new overlays and afterprint restores the current selection'
         });
 
         selector.close();
-        const detachedDisplays = overlays.map((overlay) => overlay.style.display);
+        const detachedDisplays = selectionLayers.map((layer) => layer.style.display);
         window.dispatchEvent(new Event('beforeprint'));
         window.dispatchEvent(new Event('afterprint'));
-        overlays.forEach((overlay, index) => {
+        selectionLayers.forEach((layer, index) => {
             assert.strictEqual(
-                overlay.style.display,
+                layer.style.display,
                 detachedDisplays[index],
                 'Selector close removes the print listeners',
             );

@@ -159,6 +159,12 @@ export const localizeDocument = (document) => {
         elementsWithTitle[i].setAttribute('title', title);
         elementsWithTitle[i].setAttribute('aria-label', title);
     }
+
+    const elementsWithAriaLabel = document.querySelectorAll('[i18n-aria-label]');
+    for (let i = 0; i < elementsWithAriaLabel.length; i += 1) {
+        const label = localization.getMessage(elementsWithAriaLabel[i].getAttribute('i18n-aria-label'));
+        elementsWithAriaLabel[i].setAttribute('aria-label', label);
+    }
 };
 
 export default localization;

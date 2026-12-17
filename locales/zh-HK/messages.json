@@ -43,9 +43,6 @@
     "assistant_block_similar": {
         "message": "封鎖相關或類似的"
     },
-    "assistant_another_element": {
-        "message": "選取其他網頁元素"
-    },
     "assistant_preview": {
         "message": "預覽"
     },

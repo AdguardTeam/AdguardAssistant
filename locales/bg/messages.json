@@ -31,20 +31,8 @@
     "assistant_select_element": {
         "message": "Блокирай елемент"
     },
-    "assistant_select_element_ext": {
-        "message": "Кликнете върху елемент, който искате да блокирате. AdGuard ще създаде правило за него"
-    },
     "assistant_select_element_cancel": {
         "message": "Отказ"
-    },
-    "assistant_block_element": {
-        "message": "Блокирай елемент"
-    },
-    "assistant_block_element_explain": {
-        "message": "Създаване на правило за блокиране на елемент"
-    },
-    "assistant_slider_explain": {
-        "message": "Преместете плъзгача, за да регулирате размера на рамката"
     },
     "assistant_extended_settings": {
         "message": "Разширени настройки"
@@ -58,9 +46,6 @@
     "assistant_block_similar": {
         "message": "Блокиране на подобни"
     },
-    "assistant_another_element": {
-        "message": "Избор на различен елемент"
-    },
     "assistant_preview": {
         "message": "Преглед"
     },
@@ -69,12 +54,6 @@
     },
     "assistant_settings": {
         "message": "Настройки на Асистента"
-    },
-    "assistant_preview_header": {
-        "message": "Преглед на блокирания елемент"
-    },
-    "assistant_preview_header_info": {
-        "message": "Проверете дали елементът е блокиран правилно"
     },
     "assistant_preview_end": {
         "message": "Изход от преглед"

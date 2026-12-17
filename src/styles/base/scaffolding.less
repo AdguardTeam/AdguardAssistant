@@ -1,6 +1,9 @@
 //
 // Scaffolding
 // --------------------------------------------------
+
+@import "palette";
+
 // Reset the box-sizing
 //
 // Heads up! This reset may cause conflicts with some third-party widgets.
@@ -41,6 +44,13 @@ textarea {
     outline: none;
     border-radius: 0;
     box-shadow: none;
+}
+
+button:focus-visible,
+a:focus-visible,
+[role="slider"]:focus-visible {
+    outline: 2px solid @product-primary-50;
+    outline-offset: 2px;
 }
 // Links
 a {

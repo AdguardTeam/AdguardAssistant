@@ -27,6 +27,9 @@ function SliderWidget(api = {}) {
     let min = 0;
     let max = 1;
     let value = 0;
+    let minLabel = '';
+    let maxLabel = '';
+    let ariaLabelledBy = '';
     let onValueChanged = null;
 
     /*
@@ -85,13 +88,13 @@ function SliderWidget(api = {}) {
         // Render clue min
         clueMin = protectedApi.createElement('div');
         clueMin.setAttribute('class', CLUE_MIN_CLASS);
-        clueMin.textContent = 'Min';
+        clueMin.textContent = minLabel;
         placeholder.appendChild(clueMin);
 
         // Render clue max
         clueMax = protectedApi.createElement('div');
         clueMax.setAttribute('class', CLUE_MAX_CLASS);
-        clueMax.textContent = 'Max';
+        clueMax.textContent = maxLabel;
         placeholder.appendChild(clueMax);
 
         // Render handle
@@ -101,6 +104,9 @@ function SliderWidget(api = {}) {
         handle.setAttribute('tabindex', '0');
         handle.setAttribute('aria-valuemin', String(min));
         handle.setAttribute('aria-valuemax', String(max));
+        if (ariaLabelledBy) {
+            handle.setAttribute('aria-labelledby', ariaLabelledBy);
+        }
 
         // Render track
         track = protectedApi.createElement('div');
@@ -242,6 +248,9 @@ function SliderWidget(api = {}) {
         max = options.max;
         // eslint-disable-next-line prefer-destructuring
         value = options.value;
+        minLabel = options.minLabel || '';
+        maxLabel = options.maxLabel || '';
+        ariaLabelledBy = options.ariaLabelledBy || '';
         // eslint-disable-next-line prefer-destructuring
         onValueChanged = options.onValueChanged;
 

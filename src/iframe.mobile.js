@@ -8,6 +8,7 @@ import protectedApi from './protectedApi';
 import log from './log';
 import selector from './adguard-selector';
 import { localizeDocument } from './localization';
+import { setupDialogAccessibility } from './utils/ui-utils';
 import settings from './settings';
 
 /**
@@ -237,6 +238,7 @@ export default function IframeControllerMobile() {
             currentItem = viewName;
             onShowMenuItem.notify();
             showIframe();
+            setupDialogAccessibility(iframe.contentDocument);
         };
 
         if (!iframe) {

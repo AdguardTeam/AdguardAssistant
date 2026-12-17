@@ -34,9 +34,6 @@
     "assistant_select_element_cancel": {
         "message": "Скасувати"
     },
-    "assistant_block_element": {
-        "message": "Заблокувати елемент"
-    },
     "assistant_extended_settings": {
         "message": "Розширені налаштування"
     },
@@ -48,9 +45,6 @@
     },
     "assistant_block_similar": {
         "message": "Блокувати схожі елементи"
-    },
-    "assistant_another_element": {
-        "message": "Вибрати інший елемент"
     },
     "assistant_preview": {
         "message": "Попередній перегляд"

@@ -31,20 +31,8 @@
     "assistant_select_element": {
         "message": "Zablokuj element"
     },
-    "assistant_select_element_ext": {
-        "message": "Kliknij element, który chcesz zablokować. AdGuard utworzy dla niego regułę użytkownika"
-    },
     "assistant_select_element_cancel": {
         "message": "Anuluj"
-    },
-    "assistant_block_element": {
-        "message": "Zablokuj element"
-    },
-    "assistant_block_element_explain": {
-        "message": "Utwórz regułę blokowania elementów"
-    },
-    "assistant_slider_explain": {
-        "message": "Przesuń suwak, aby dostosować rozmiar ramki"
     },
     "assistant_extended_settings": {
         "message": "Ustawienia zaawansowane"
@@ -58,9 +46,6 @@
     "assistant_block_similar": {
         "message": "Blokuj podobne"
     },
-    "assistant_another_element": {
-        "message": "Wybierz inny element"
-    },
     "assistant_preview": {
         "message": "Podgląd"
     },
@@ -69,12 +54,6 @@
     },
     "assistant_settings": {
         "message": "Ustawienia Asystenta"
-    },
-    "assistant_preview_header": {
-        "message": "Podgląd zablokowanego elementu"
-    },
-    "assistant_preview_header_info": {
-        "message": "Sprawdź, czy element jest poprawnie zablokowany"
     },
     "assistant_preview_end": {
         "message": "Zamknij podgląd"

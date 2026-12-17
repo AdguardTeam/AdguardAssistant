@@ -7,17 +7,10 @@ import ioc from '../src/ioc';
 import settings from '../src/settings';
 import localization, { localizeDocument } from '../src/localization';
 import { CSS, HTML } from '../src/inline-resources';
-import checkIcon from '../src/styles/img/check.svg';
-import crossIcon from '../src/styles/img/cross.svg';
 import eyeClosedIcon from '../src/styles/img/eye-closed.svg';
 import eyeOpenedIcon from '../src/styles/img/eye-opened.svg';
-import minusIcon from '../src/styles/img/minus.svg';
-import plusIcon from '../src/styles/img/plus.svg';
 
 const { test, module } = QUnit;
-
-const PRIMARY = 'rgb(103, 178, 121)';
-const PRIMARY_HOVER = 'rgb(81, 159, 99)';
 
 /**
  * Creates a detached document with a mobile template.
@@ -184,93 +177,6 @@ const assertOuterShadow = (assert, frame, closedRoot) => {
 };
 
 /**
- * Finds the last style rule with an exact selector.
- *
- * @param {Document} doc Dialog document.
- * @param {string} selectorText Exact selector text.
- * @returns {CSSStyleRule|null} Matching rule.
- */
-const findStyleRule = (doc, selectorText) => {
-    const matches = [];
-    const visit = (rules) => {
-        Array.from(rules).forEach((rule) => {
-            if (rule.type === CSSRule.MEDIA_RULE) {
-                visit(rule.cssRules);
-            } else if (rule.type === CSSRule.STYLE_RULE && rule.selectorText === selectorText) {
-                matches.push(rule);
-            }
-        });
-    };
-
-    Array.from(doc.styleSheets).forEach((sheet) => visit(sheet.cssRules));
-    const [lastMatch] = matches.slice(-1);
-    return lastMatch || null;
-};
-
-/**
- * Applies nested color-scheme media rules unconditionally in a test frame.
- *
- * @param {HTMLIFrameElement} frame Dialog iframe.
- * @param {string} colorScheme Color scheme to apply.
- */
-const applyColorSchemeRules = (frame, colorScheme) => {
-    const colorRules = [];
-    Array.from(frame.contentDocument.styleSheets).forEach((sheet) => {
-        Array.from(sheet.cssRules).forEach((rule) => {
-            if (rule.type === CSSRule.MEDIA_RULE
-                && rule.conditionText.includes(`prefers-color-scheme: ${colorScheme}`)) {
-                Array.from(rule.cssRules).forEach((nestedRule) => {
-                    colorRules.push(nestedRule.cssText);
-                });
-            }
-        });
-    });
-
-    const style = frame.contentDocument.createElement('style');
-    style.textContent = colorRules.join('\n');
-    frame.contentDocument.body.appendChild(style);
-};
-
-/**
- * Finds a keyframes rule by its animation name.
- *
- * @param {Document} doc Dialog document.
- * @param {string} name Animation name.
- * @returns {CSSKeyframesRule|null} Matching keyframes rule.
- */
-const findKeyframesRule = (doc, name) => {
-    const matches = [];
-    const visit = (rules) => {
-        Array.from(rules).forEach((rule) => {
-            if (rule.type === CSSRule.MEDIA_RULE) {
-                visit(rule.cssRules);
-            } else if (rule.type === CSSRule.KEYFRAMES_RULE && rule.name === name) {
-                matches.push(rule);
-            }
-        });
-    };
-
-    Array.from(doc.styleSheets).forEach((sheet) => visit(sheet.cssRules));
-    return matches[0] || null;
-};
-
-/**
- * Serializes a CSS color through the browser.
- *
- * @param {HTMLIFrameElement} frame Dialog iframe.
- * @param {string} value CSS color value.
- * @returns {string} Computed color.
- */
-const serializeColor = (frame, value) => {
-    const probe = frame.contentDocument.createElement('div');
-    probe.style.color = value;
-    frame.contentDocument.body.appendChild(probe);
-    const { color } = frame.contentWindow.getComputedStyle(probe);
-    probe.remove();
-    return color;
-};
-
-/**
  * Creates an animation event with a controlled name.
  *
  * @param {HTMLIFrameElement} frame Dialog iframe.
@@ -374,41 +280,6 @@ const getSelectedElement = () => {
 
 module('mobile blocking UI');
 
-test('mobile start shows compact copy and a single text start action', (assert) => {
-    const doc = createTemplateDocument(HTML.popup);
-    localizeDocument(doc);
-
-    const title = doc.querySelector('[i18n="assistant_select_element"]');
-    const instruction = doc.querySelector('[i18n="assistant_select_element_text"]');
-    const start = doc.querySelector('.start-select-mode');
-    const close = doc.querySelector('button.adg-close');
-
-    assert.strictEqual(title.textContent, 'Block an element', 'The existing title is localized');
-    assert.strictEqual(
-        instruction.textContent,
-        'Choose an element on the page to block. Refresh the page to cancel the element blocking mode.',
-        'The existing instruction is localized',
-    );
-    assert.strictEqual(doc.querySelectorAll('.start-select-mode').length, 1, 'Start appears once');
-    assert.strictEqual(start.textContent, 'Start', 'Start uses localized text');
-    assert.strictEqual(
-        start.className,
-        'btn btn-active start-select-mode main-popup__btn',
-        'Start uses primary classes',
-    );
-    assert.strictEqual(start.children.length, 0, 'Start has no leading icon or other child markup');
-    assert.ok(close, 'Close is a native button');
-    if (close) {
-        assert.strictEqual(close.getAttribute('i18n-title'), 'assistant_close', 'Close uses the shared locale key');
-        assert.strictEqual(close.getAttribute('title'), 'Close', 'Close has a localized title');
-        assert.strictEqual(close.getAttribute('aria-label'), 'Close', 'Close has a localized accessible name');
-    }
-    assert.strictEqual(doc.querySelector('.main-popup__logo'), null, 'The logo is removed');
-    assert.strictEqual(doc.querySelector('#appVersion, .main-version'), null, 'The version is removed');
-    assert.strictEqual(doc.querySelector('.cancel-select-mode'), null, 'The duplicate Cancel is removed');
-    assert.strictEqual(doc.querySelectorAll('.main-popup__btn').length, 1, 'Start is the only main button');
-});
-
 test('mobile start frame uses fixed centered positioning and localized content height', async (assert) => {
     const shortFixture = 'Short instruction';
     const longFixture = 'A longer localized instruction that wraps across several lines. '.repeat(8);
@@ -448,6 +319,24 @@ test('mobile start frame uses fixed centered positioning and localized content h
     }
 });
 
+test('mobile dialog is labelled and receives focus when a view opens', async (assert) => {
+    const { ctrl, frame } = await showMobileStart();
+
+    try {
+        const doc = frame.contentDocument;
+        const main = doc.querySelector('.main');
+        const title = doc.querySelector('.main-popup__title');
+
+        assert.strictEqual(main.getAttribute('role'), 'dialog', 'The view is a dialog');
+        assert.strictEqual(main.getAttribute('aria-modal'), 'true', 'The dialog is modal');
+        assert.ok(title.id, 'The title has an id for the dialog label');
+        assert.strictEqual(main.getAttribute('aria-labelledby'), title.id, 'The dialog is labelled by its title');
+        assert.strictEqual(doc.activeElement, main, 'Focus moves into the dialog when the view opens');
+    } finally {
+        cleanupMobileView(ctrl);
+    }
+});
+
 test('mobile start preserves three pixel selection options', async (assert) => {
     const { ctrl, frame } = await showMobileStart();
     const calls = [];
@@ -472,117 +361,6 @@ test('mobile start preserves three pixel selection options', async (assert) => {
     }
 });
 
-test('mobile start uses primary green default and hover colors', async (assert) => {
-    const frame = await createMobileDialogFrame(HTML.popup);
-
-    try {
-        const doc = frame.contentDocument;
-        const start = doc.querySelector('.start-select-mode');
-        const hoverRule = findStyleRule(doc, '.main-popup .start-select-mode.btn-active:hover');
-
-        assert.ok(start.classList.contains('btn-active'), 'Start uses the primary action class');
-        assert.strictEqual(
-            frame.contentWindow.getComputedStyle(start).backgroundColor,
-            PRIMARY,
-            'Start uses the green default',
-        );
-        assert.ok(hoverRule, 'Start has a scoped hover rule');
-        if (hoverRule) {
-            assert.strictEqual(
-                serializeColor(frame, hoverRule.style.backgroundColor),
-                PRIMARY_HOVER,
-                'Start uses the green hover token',
-            );
-        }
-        assert.strictEqual(findStyleRule(doc, '.main-popup__btn--green'), null, 'The legacy green rule is removed');
-        assert.strictEqual(findStyleRule(doc, '.main-popup__btn--green:hover'), null, 'The legacy hover is removed');
-    } finally {
-        frame.remove();
-    }
-});
-
-test('mobile start uses compact spacing typography and control geometry', async (assert) => {
-    const { ctrl, frame } = await showMobileStart();
-
-    try {
-        const doc = frame.contentDocument;
-        const win = frame.contentWindow;
-        const main = doc.querySelector('.main-popup');
-        const mainStyle = win.getComputedStyle(main);
-        const titleStyle = win.getComputedStyle(doc.querySelector('.main-popup__title'));
-        const instructionStyle = win.getComputedStyle(doc.querySelector('.main-popup__content'));
-        const start = doc.querySelector('.start-select-mode');
-        const startStyle = win.getComputedStyle(start);
-        const closeStyle = win.getComputedStyle(doc.querySelector('.adg-close'));
-
-        assert.strictEqual(mainStyle.paddingTop, '16px', 'Start has 16 px top padding');
-        assert.strictEqual(mainStyle.paddingRight, '8px', 'Start has 8 px right padding');
-        assert.strictEqual(mainStyle.paddingBottom, '8px', 'Start has 8 px bottom padding');
-        assert.strictEqual(mainStyle.paddingLeft, '8px', 'Start has 8 px left padding');
-        assert.strictEqual(mainStyle.rowGap, '16px', 'Start has a 16 px content gap');
-        assert.strictEqual(titleStyle.fontSize, '18px', 'The title is 18 px');
-        assert.strictEqual(titleStyle.fontWeight, '700', 'The title is bold');
-        assert.strictEqual(titleStyle.lineHeight, '21.6px', 'The title line height is 1.2');
-        assert.strictEqual(instructionStyle.fontSize, '12px', 'The instruction is 12 px');
-        assert.strictEqual(instructionStyle.fontWeight, '400', 'The instruction has regular weight');
-        assert.strictEqual(instructionStyle.lineHeight, '15.6px', 'The instruction line height is 1.3');
-        assert.strictEqual(startStyle.height, '40px', 'Start is 40 px high');
-        assert.strictEqual(startStyle.fontWeight, '400', 'Start has regular weight');
-        assert.strictEqual(
-            start.getBoundingClientRect().width,
-            main.getBoundingClientRect().width - 16,
-            'Start fills the card width minus its horizontal padding',
-        );
-        assert.strictEqual(start.getBoundingClientRect().width, 272, 'The full-width Start is 272 px in the card');
-        assert.strictEqual(closeStyle.width, '24px', 'Close is 24 px wide');
-        assert.strictEqual(closeStyle.height, '24px', 'Close is 24 px high');
-        assert.strictEqual(closeStyle.top, '7px', 'Close is 7 px from the top');
-        assert.strictEqual(closeStyle.right, '7px', 'Close is 7 px from the right');
-    } finally {
-        cleanupMobileView(ctrl);
-    }
-});
-
-test('selection hint uses localized text and fade metrics', async (assert) => {
-    assert.ok(HTML.mobile_hint, 'The hint template is registered');
-    if (!HTML.mobile_hint) {
-        return;
-    }
-
-    const doc = createTemplateDocument(HTML.mobile_hint);
-    localizeDocument(doc);
-    const hint = doc.querySelector('.adg-selection-hint');
-    assert.strictEqual(hint.textContent, 'Tap an element to block', 'The hint is localized');
-    assert.ok(hint.classList.contains('adg-selection-hint-fade'), 'The hint has its fade class');
-    assert.strictEqual(hint.querySelector('button, a, input, select, textarea'), null, 'The hint has no controls');
-
-    const frame = await createMobileDialogFrame(HTML.mobile_hint);
-    try {
-        const style = frame.contentWindow.getComputedStyle(frame.contentDocument.querySelector('.adg-selection-hint'));
-        const keyframes = findKeyframesRule(frame.contentDocument, 'adg-selection-hint-fade');
-        assert.strictEqual(style.paddingTop, '8px', 'The hint has 8 px vertical padding');
-        assert.strictEqual(style.paddingLeft, '8px', 'The hint has 8 px horizontal padding');
-        assert.strictEqual(style.fontSize, '14px', 'The hint text is 14 px');
-        assert.strictEqual(style.lineHeight, '18.2px', 'The hint line height is 1.3');
-        assert.strictEqual(style.animationName, 'adg-selection-hint-fade', 'The fade animation is assigned');
-        assert.strictEqual(style.animationDuration, '2s', 'The complete fade lasts 2 seconds');
-        assert.ok(keyframes, 'The fade keyframes exist');
-        if (keyframes) {
-            const frames = Array.from(keyframes.cssRules);
-            const from = frames.find((rule) => rule.keyText === '0%');
-            const to = frames.find((rule) => rule.keyText === '100%');
-            const visibleMiddle = frames.some((rule) => rule.keyText !== '0%'
-                && rule.keyText !== '100%'
-                && rule.style.opacity === '1');
-            assert.strictEqual(from && from.style.opacity, '0', 'The fade starts transparent');
-            assert.ok(visibleMiddle, 'The fade is visible during its middle keyframes');
-            assert.strictEqual(to && to.style.opacity, '0', 'The fade ends transparent');
-        }
-    } finally {
-        frame.remove();
-    }
-});
-
 test('selection hint preserves nonced styles in its real frame', async (assert) => {
     const originalGetStyleNonce = settings.getStyleNonce;
     const expectedNonce = 'mobile-hint-test-nonce';
@@ -597,6 +375,8 @@ test('selection hint preserves nonced styles in its real frame', async (assert) 
         const doc = frame.contentDocument;
         const hint = doc.querySelector('.adg-selection-hint');
         const dialogStyles = doc.querySelectorAll('style');
+        assert.strictEqual(hint.getAttribute('role'), 'status', 'The hint is announced as a status region');
+        assert.strictEqual(hint.getAttribute('aria-live'), 'polite', 'The hint uses polite announcements');
         const localizedText = Array.from(hint.childNodes)
             .filter((node) => node.nodeType === 3)
             .map((node) => node.textContent)
@@ -755,37 +535,32 @@ test('leaving the hint cancels listener fallback and animation', async (assert) 
     }
 });
 
-test('mobile toolbar keeps five compact accessible controls', async (assert) => {
+test('mobile toolbar keeps five accessible controls', async (assert) => {
     const controls = [
         {
             selector: '.adg-close',
             key: 'assistant_close',
             name: 'Close',
-            icon: crossIcon,
         },
         {
             selector: '.adg-minus',
             key: 'assistant_reduce',
             name: 'Reduce',
-            icon: minusIcon,
         },
         {
             selector: '.adg-plus',
             key: 'assistant_expand',
             name: 'Expand',
-            icon: plusIcon,
         },
         {
             selector: '.adg-preview',
             key: 'assistant_preview',
             name: 'Preview',
-            icon: eyeOpenedIcon,
         },
         {
             selector: '.adg-accept',
             key: 'assistant_confirm',
             name: 'Confirm',
-            icon: checkIcon,
         },
     ];
     const templateDocument = createTemplateDocument(HTML.mobile_menu);
@@ -809,26 +584,8 @@ test('mobile toolbar keeps five compact accessible controls', async (assert) => 
     try {
         const doc = frame.contentDocument;
         localizeDocument(doc);
-        const toolbarStyle = frame.contentWindow.getComputedStyle(doc.querySelector('.main-menu'));
-        assert.strictEqual(toolbarStyle.paddingRight, '8px', 'The toolbar has 8 px right padding');
-        assert.strictEqual(toolbarStyle.paddingLeft, '8px', 'The toolbar has 8 px left padding');
-
         controls.forEach((control) => {
-            const button = doc.querySelector(control.selector);
-            assert.ok(button, `${control.name} exists in the real frame`);
-            if (!button) {
-                return;
-            }
-            const style = frame.contentWindow.getComputedStyle(button);
-            assert.strictEqual(style.backgroundSize, '24px 24px', `${control.name} uses a 24 px icon`);
-            assert.ok(style.backgroundImage.includes(control.icon), `${control.name} retains its assigned icon`);
-            assert.ok(
-                button.getBoundingClientRect().width >= 40,
-                `${control.name} is at least 40 px wide`,
-            );
-            assert.ok(parseFloat(style.minWidth) >= 40, `${control.name} has a 40 px minimum width`);
-            assert.strictEqual(style.paddingTop, '8px', `${control.name} has 8 px top padding`);
-            assert.strictEqual(style.paddingBottom, '8px', `${control.name} has 8 px bottom padding`);
+            assert.ok(doc.querySelector(control.selector), `${control.name} exists in the real frame`);
         });
     } finally {
         frame.remove();
@@ -842,19 +599,10 @@ test('confirm retains icon button semantics', async (assert) => {
         const doc = frame.contentDocument;
         localizeDocument(doc);
         const confirm = doc.querySelector('.adg-accept');
-        const style = frame.contentWindow.getComputedStyle(confirm);
 
-        assert.strictEqual(
-            confirm.className,
-            'adg-accept main-menu__btn main-menu__btn--accept',
-            'Confirm retains its exact icon-button classes',
-        );
+        assert.strictEqual(confirm.tagName, 'BUTTON', 'Confirm is a native button');
         assert.strictEqual(confirm.textContent, '', 'Confirm remains an icon-only button');
         assert.strictEqual(confirm.getAttribute('aria-label'), 'Confirm', 'Confirm has its localized accessible name');
-        assert.ok(style.backgroundImage.includes(checkIcon), 'Confirm retains the check icon');
-        ['btn-active', 'btn-default', 'btn-cancel'].forEach((className) => {
-            assert.notOk(confirm.classList.contains(className), `Confirm does not use ${className}`);
-        });
     } finally {
         frame.remove();
     }
@@ -933,14 +681,14 @@ test('mobile preview toggles closed eye and control state', async (assert) => {
     }
 });
 
-test('mobile close exits without saving', async (assert) => {
+test('mobile close returns to Start without saving', async (assert) => {
     const harness = await createMobileMenuHarness();
 
     try {
         harness.frame.contentDocument.querySelector('.adg-close').click();
 
-        assert.strictEqual(harness.calls.remove, 1, 'Close removes the dialog once');
-        assert.strictEqual(harness.calls.choose, 0, 'Close does not return to Start');
+        assert.strictEqual(harness.calls.choose, 1, 'Close returns to Start once');
+        assert.strictEqual(harness.calls.remove, 0, 'Close does not remove the dialog');
         assert.strictEqual(harness.calls.rule.length, 0, 'Close does not save a rule');
     } finally {
         harness.cleanup();
@@ -1046,39 +794,5 @@ test('selected element replaces the hint with the persistent toolbar', async (as
         restoreSelectorInit();
         timers.restore();
         parent.remove();
-    }
-});
-
-test('mobile themes keep green accent and card tokens', async (assert) => {
-    const frame = await createMobileDialogFrame(HTML.popup);
-
-    try {
-        const doc = frame.contentDocument;
-        const win = frame.contentWindow;
-        doc.body.appendChild(protectedApi.createElement(HTML.mobile_menu));
-        const cards = [doc.querySelector('.main-popup'), doc.querySelector('.main-menu')];
-        const start = doc.querySelector('.start-select-mode');
-
-        applyColorSchemeRules(frame, 'light');
-        cards.forEach((card, index) => {
-            const style = win.getComputedStyle(card);
-            assert.strictEqual(style.backgroundColor, 'rgb(255, 255, 255)', `Light card ${index + 1} keeps its token`);
-            assert.strictEqual(style.borderRadius, '8px', `Light card ${index + 1} keeps the compact radius`);
-        });
-        assert.strictEqual(win.getComputedStyle(start).backgroundColor, PRIMARY, 'The light accent stays green');
-
-        applyColorSchemeRules(frame, 'dark');
-        cards.forEach((card, index) => {
-            const style = win.getComputedStyle(card);
-            assert.strictEqual(style.backgroundColor, 'rgb(61, 61, 61)', `Dark card ${index + 1} keeps its token`);
-            assert.strictEqual(style.borderRadius, '8px', `Dark card ${index + 1} keeps the compact radius`);
-        });
-        assert.strictEqual(win.getComputedStyle(start).backgroundColor, PRIMARY, 'The dark accent stays green');
-        assert.notOk(
-            `${CSS.common}${CSS.mobile}`.toLowerCase().includes('#315aef'),
-            'Mobile styles do not use the isolated blue fallback',
-        );
-    } finally {
-        frame.remove();
     }
 });

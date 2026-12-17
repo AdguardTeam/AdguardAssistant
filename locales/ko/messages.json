@@ -31,20 +31,8 @@
     "assistant_select_element": {
         "message": "요소 차단"
     },
-    "assistant_select_element_ext": {
-        "message": "차단하려는 요소를 클릭합니다. AdGuard가 해당 요소에 대한 사용자 규칙을 생성합니다."
-    },
     "assistant_select_element_cancel": {
         "message": "선택 모드 취소"
-    },
-    "assistant_block_element": {
-        "message": "요소 차단"
-    },
-    "assistant_block_element_explain": {
-        "message": "요소 차단 규칙을 생성하세요."
-    },
-    "assistant_slider_explain": {
-        "message": "슬라이더를 움직여 프레임 크기를 조정합니다."
     },
     "assistant_extended_settings": {
         "message": "고급 설정"
@@ -58,9 +46,6 @@
     "assistant_block_similar": {
         "message": "유사한 요소 차단"
     },
-    "assistant_another_element": {
-        "message": "다른 요소 선택"
-    },
     "assistant_preview": {
         "message": "미리 보기"
     },
@@ -69,12 +54,6 @@
     },
     "assistant_settings": {
         "message": "어시스턴트 설정"
-    },
-    "assistant_preview_header": {
-        "message": "차단된 요소 미리보기"
-    },
-    "assistant_preview_header_info": {
-        "message": "요소가 올바르게 차단되었는지 확인하세요."
     },
     "assistant_preview_end": {
         "message": "미리 보기 종료"
@@ -129,5 +108,50 @@
     },
     "settings_save": {
         "message": "저장"
+    },
+    "assistant_select_element_title": {
+        "message": "차단할 요소를 클릭하세요"
+    },
+    "assistant_select_element_hint": {
+        "message": "AdGuard가 해당 요소에 대한 사용자 규칙을 만듭니다"
+    },
+    "assistant_back": {
+        "message": "뒤로"
+    },
+    "assistant_close": {
+        "message": "닫기"
+    },
+    "assistant_reduce": {
+        "message": "축소"
+    },
+    "assistant_expand": {
+        "message": "확대"
+    },
+    "assistant_confirm": {
+        "message": "확인"
+    },
+    "assistant_mobile_selection_hint": {
+        "message": "차단할 요소를 탭하세요"
+    },
+    "assistant_block_area": {
+        "message": "차단할 영역을 선택하세요"
+    },
+    "assistant_copy_rule": {
+        "message": "규칙 복사"
+    },
+    "assistant_copied": {
+        "message": "복사됨"
+    },
+    "assistant_copy_failed": {
+        "message": "규칙을 복사할 수 없습니다"
+    },
+    "assistant_rule": {
+        "message": "차단 규칙"
+    },
+    "assistant_slider_min": {
+        "message": "최소"
+    },
+    "assistant_slider_max": {
+        "message": "최대"
     }
 }

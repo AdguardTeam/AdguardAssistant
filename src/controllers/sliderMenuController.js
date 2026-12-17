@@ -12,9 +12,14 @@ import {
 import selector from '../adguard-selector';
 import sliderWidget from '../slider-widget';
 import adguardRulesConstructor from '../adguard-rules-constructor';
+import localization from '../localization';
 import log from '../log';
 
 const RULE_LINE_SEPARATOR_REGEX = /[\r\n\u2028\u2029]/g;
+const COPY_FEEDBACK_DURATION_MS = 2000;
+const COPY_ICON_HREF = '#icon-copy';
+const COPY_SUCCESS_ICON_HREF = '#icon-check';
+const COPY_ERROR_ICON_HREF = '#icon-cross';
 
 /**
  * Slider menu controller
@@ -27,11 +32,21 @@ export default function SliderMenuController(addRule, iframe) {
     let selectedElement = null;
     let startElement = null;
     let currentElement = null;
+    let copyButton = null;
+    let copyFeedbackTimer = null;
     const iframeCtrl = iframe;
 
     const getFilterRuleInputText = () => contentDocument.getElementById('filter-rule').value;
 
+    const clearCopyFeedbackTimer = () => {
+        if (copyFeedbackTimer !== null && contentDocument && contentDocument.defaultView) {
+            contentDocument.defaultView.clearTimeout(copyFeedbackTimer);
+        }
+        copyFeedbackTimer = null;
+    };
+
     const close = () => {
+        clearCopyFeedbackTimer();
         iframeCtrl.removeIframe();
     };
 
@@ -142,7 +157,51 @@ export default function SliderMenuController(addRule, iframe) {
         );
     };
 
-    const copyRuleWithDocument = () => {
+    const setCopyButtonState = (state) => {
+        if (!copyButton || !copyButton.isConnected) {
+            return;
+        }
+
+        let iconHref = COPY_ICON_HREF;
+        let titleKey = 'assistant_copy_rule';
+        if (state === 'copied') {
+            iconHref = COPY_SUCCESS_ICON_HREF;
+            titleKey = 'assistant_copied';
+        } else if (state === 'failed') {
+            iconHref = COPY_ERROR_ICON_HREF;
+            titleKey = 'assistant_copy_failed';
+        }
+
+        const icon = copyButton.querySelector('use');
+        if (icon) {
+            icon.setAttribute('xlink:href', iconHref);
+        }
+
+        const title = localization.getMessage(titleKey);
+        copyButton.setAttribute('title', title);
+        copyButton.setAttribute('aria-label', title);
+
+        if (state === 'copied' || state === 'failed') {
+            copyButton.setAttribute('data-copy-state', state);
+        } else {
+            copyButton.removeAttribute('data-copy-state');
+        }
+    };
+
+    const showCopyFeedback = (state) => {
+        clearCopyFeedbackTimer();
+        setCopyButtonState(state);
+        if (!contentDocument || !contentDocument.defaultView) {
+            return;
+        }
+
+        copyFeedbackTimer = contentDocument.defaultView.setTimeout(() => {
+            copyFeedbackTimer = null;
+            setCopyButtonState('idle');
+        }, COPY_FEEDBACK_DURATION_MS);
+    };
+
+    const copyRuleWithDocument = (ruleText) => {
         const { activeElement } = contentDocument;
         const selection = activeElement && typeof activeElement.selectionStart === 'number'
             ? {
@@ -152,7 +211,7 @@ export default function SliderMenuController(addRule, iframe) {
             }
             : null;
         const temporaryField = contentDocument.createElement('textarea');
-        temporaryField.value = getFilterRuleInputText();
+        temporaryField.value = ruleText;
         temporaryField.setAttribute('readonly', '');
         temporaryField.setAttribute('aria-hidden', 'true');
         temporaryField.tabIndex = -1;
@@ -185,20 +244,27 @@ export default function SliderMenuController(addRule, iframe) {
         if (clipboard && typeof clipboard.writeText === 'function') {
             try {
                 await clipboard.writeText(ruleText);
+                showCopyFeedback('copied');
                 return;
             } catch (error) {
                 clipboardError = error;
             }
         }
 
+        let copied = false;
         try {
-            const copied = copyRuleWithDocument();
-            if (!copied) {
-                log.error(`Could not copy rule: ${clipboardError || 'document copy command failed'}`);
-            }
+            copied = copyRuleWithDocument(ruleText);
         } catch (error) {
-            log.error(`Could not copy rule: ${error}`);
+            clipboardError = error;
         }
+
+        if (copied) {
+            showCopyFeedback('copied');
+            return;
+        }
+
+        log.error(`Could not copy rule: ${clipboardError || 'document copy command failed'}`);
+        showCopyFeedback('failed');
     };
 
     const onScopeChange = () => {
@@ -278,7 +344,6 @@ export default function SliderMenuController(addRule, iframe) {
         if (min === max) {
             // hide slider text
             hide(slider);
-            hide(contentDocument.querySelectorAll('.element-rule_text'));
         }
 
         options.onSliderMove = (delta) => {
@@ -316,6 +381,9 @@ export default function SliderMenuController(addRule, iframe) {
             min: options.min,
             max: options.max,
             value: reversedValue,
+            minLabel: localization.getMessage('assistant_slider_min'),
+            maxLabel: localization.getMessage('assistant_slider_max'),
+            ariaLabelledBy: 'head_title',
             // eslint-disable-next-line no-shadow
             onValueChanged(value) {
                 // max - value + min is because we have reversed slider
@@ -334,6 +402,7 @@ export default function SliderMenuController(addRule, iframe) {
         startElement = selectedElement;
         // eslint-disable-next-line prefer-destructuring
         contentDocument = iframe.contentDocument;
+        copyButton = contentDocument.getElementById('copy-rule');
         // eslint-disable-next-line prefer-destructuring
         currentElement = options.currentElement;
         bindEvents();

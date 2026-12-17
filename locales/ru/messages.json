@@ -31,20 +31,8 @@
     "assistant_select_element": {
         "message": "Заблокировать элемент"
     },
-    "assistant_select_element_ext": {
-        "message": "Нажмите на элемент, который хотите заблокировать. AdGuard создаст для него правило блокировки"
-    },
     "assistant_select_element_cancel": {
         "message": "Отмена"
-    },
-    "assistant_block_element": {
-        "message": "Заблокировать элемент"
-    },
-    "assistant_block_element_explain": {
-        "message": "Будет создано правило блокировки элемента"
-    },
-    "assistant_slider_explain": {
-        "message": "Двигайте ползунок, чтобы отрегулировать размер"
     },
     "assistant_extended_settings": {
         "message": "Расширенные настройки"
@@ -58,9 +46,6 @@
     "assistant_block_similar": {
         "message": "Блокировать похожие"
     },
-    "assistant_another_element": {
-        "message": "Выбрать другой элемент"
-    },
     "assistant_preview": {
         "message": "Предпросмотр"
     },
@@ -69,12 +54,6 @@
     },
     "assistant_settings": {
         "message": "Настройка помощника"
-    },
-    "assistant_preview_header": {
-        "message": "Предпросмотр"
-    },
-    "assistant_preview_header_info": {
-        "message": "Проверьте, что элемент заблокировано верно"
     },
     "assistant_preview_end": {
         "message": "Назад"
@@ -129,5 +108,50 @@
     },
     "settings_save": {
         "message": "Сохранить настройки"
+    },
+    "assistant_select_element_title": {
+        "message": "Нажмите на элемент, который хотите заблокировать"
+    },
+    "assistant_select_element_hint": {
+        "message": "AdGuard создаст для него пользовательское правило"
+    },
+    "assistant_back": {
+        "message": "Назад"
+    },
+    "assistant_close": {
+        "message": "Закрыть"
+    },
+    "assistant_reduce": {
+        "message": "Уменьшить"
+    },
+    "assistant_expand": {
+        "message": "Увеличить"
+    },
+    "assistant_confirm": {
+        "message": "Подтвердить"
+    },
+    "assistant_mobile_selection_hint": {
+        "message": "Нажмите на элемент, чтобы заблокировать его"
+    },
+    "assistant_block_area": {
+        "message": "Выберите область для блокировки"
+    },
+    "assistant_copy_rule": {
+        "message": "Копировать правило"
+    },
+    "assistant_copied": {
+        "message": "Скопировано"
+    },
+    "assistant_copy_failed": {
+        "message": "Не удалось скопировать правило"
+    },
+    "assistant_rule": {
+        "message": "Правило блокировки"
+    },
+    "assistant_slider_min": {
+        "message": "Мин"
+    },
+    "assistant_slider_max": {
+        "message": "Макс"
     }
 }

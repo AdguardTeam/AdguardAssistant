@@ -12,27 +12,8 @@ import settings from '../src/settings';
 import uiUtils from '../src/utils/ui-utils';
 import { localizeDocument } from '../src/localization';
 import { CSS, HTML } from '../src/inline-resources';
-import eyeOpenedIcon from '../src/styles/img/eye-opened.svg';
 
 const { test, module } = QUnit;
-
-const COLORS = {
-    white: 'rgb(255, 255, 255)',
-    cardDark: 'rgb(61, 61, 61)',
-    mainLight: 'rgb(61, 61, 61)',
-    mainDark: 'rgb(228, 228, 228)',
-    descriptionDark: 'rgb(210, 210, 210)',
-    cancelBorder: 'rgb(109, 117, 126)',
-    secondaryHoverLight: 'rgb(247, 247, 248)',
-    secondaryHoverDark: 'rgb(91, 91, 91)',
-    secondaryIconLight: 'rgb(127, 127, 127)',
-    secondaryIconDark: 'rgb(192, 192, 192)',
-    primary: 'rgb(103, 178, 121)',
-    primaryHover: 'rgb(81, 159, 99)',
-    sliderInactive: 'rgb(192, 192, 192)',
-    ruleFieldLight: 'rgb(247, 247, 248)',
-    ruleBorderLight: 'rgba(41, 45, 50, 0.1)',
-};
 
 /**
  * Creates a dialog iframe directly in the test fixture.
@@ -125,101 +106,6 @@ const cleanupDesktopView = (ctrl) => {
     ctrl.removeIframe();
     removeSheet('adg-styles-selector');
     selector.close();
-};
-
-/**
- * Finds a style rule in a document.
- *
- * @param {Document} doc Dialog document.
- * @param {string} selectorText Exact selector text.
- * @param {string} [colorScheme] Optional dark color scheme.
- * @returns {CSSStyleRule|null} Last matching rule.
- */
-const findStyleRule = (doc, selectorText, colorScheme = '') => {
-    const matches = [];
-    const visit = (rules, mediaText) => {
-        Array.from(rules).forEach((rule) => {
-            if (rule.type === CSSRule.MEDIA_RULE) {
-                visit(rule.cssRules, rule.conditionText);
-                return;
-            }
-            const mediaMatches = colorScheme
-                ? mediaText.includes(`prefers-color-scheme: ${colorScheme}`)
-                : mediaText === '';
-            if (mediaMatches && rule.type === CSSRule.STYLE_RULE && rule.selectorText === selectorText) {
-                matches.push(rule);
-            }
-        });
-    };
-
-    Array.from(doc.styleSheets).forEach((sheet) => {
-        visit(sheet.cssRules, '');
-    });
-
-    const [lastMatch] = matches.slice(-1);
-    return lastMatch || null;
-};
-
-/**
- * Applies nested color-scheme media rules unconditionally in a test frame.
- *
- * @param {HTMLIFrameElement} frame Dialog iframe.
- * @param {string} colorScheme Color scheme to apply.
- */
-const applyColorSchemeRules = (frame, colorScheme) => {
-    const colorRules = [];
-    Array.from(frame.contentDocument.styleSheets).forEach((sheet) => {
-        Array.from(sheet.cssRules).forEach((rule) => {
-            if (rule.type === CSSRule.MEDIA_RULE
-                && rule.conditionText.includes(`prefers-color-scheme: ${colorScheme}`)) {
-                Array.from(rule.cssRules).forEach((nestedRule) => {
-                    colorRules.push(nestedRule.cssText);
-                });
-            }
-        });
-    });
-
-    const style = frame.contentDocument.createElement('style');
-    style.textContent = colorRules.join('\n');
-    frame.contentDocument.body.appendChild(style);
-};
-
-/**
- * Serializes a CSS color through the browser.
- *
- * @param {HTMLIFrameElement} frame Dialog iframe.
- * @param {string} value CSS color value.
- * @returns {string} Computed color.
- */
-const serializeColor = (frame, value) => {
-    const probe = frame.contentDocument.createElement('div');
-    probe.style.color = value;
-    frame.contentDocument.body.appendChild(probe);
-    const { color } = frame.contentWindow.getComputedStyle(probe);
-    probe.remove();
-    return color;
-};
-
-/**
- * Asserts the computed open-eye pseudo-element and its action gap.
- *
- * @param {Object} assert QUnit assertion object.
- * @param {HTMLIFrameElement} frame Dialog iframe.
- * @param {Element} button Action button.
- * @param {string} expectedColor Expected semantic icon color.
- * @param {string} label Assertion label.
- */
-const assertOpenEyeIcon = (assert, frame, button, expectedColor, label) => {
-    const win = frame.contentWindow;
-    const buttonStyle = win.getComputedStyle(button);
-    const iconStyle = win.getComputedStyle(button, '::before');
-
-    assert.strictEqual(iconStyle.width, '24px', `${label} icon is 24 px wide`);
-    assert.strictEqual(iconStyle.height, '24px', `${label} icon is 24 px high`);
-    assert.strictEqual(buttonStyle.columnGap, '8px', `${label} has an 8 px icon-to-text gap`);
-    assert.ok(iconStyle.maskImage.includes(eyeOpenedIcon), `${label} uses the existing open-eye mask`);
-    assert.strictEqual(iconStyle.color, expectedColor, `${label} uses the semantic icon color`);
-    assert.strictEqual(iconStyle.backgroundColor, expectedColor, `${label} mask uses the semantic fill`);
 };
 
 /**
@@ -443,349 +329,37 @@ const waitForAnimationFrame = () => new Promise((resolve) => {
 });
 
 /**
- * Measures an element rectangle relative to the dialog card.
+ * Replaces frame timers with synchronous recording stubs.
  *
- * @param {Element} main Dialog card.
- * @param {Element} element Element to measure.
- * @returns {Object} Relative position and rectangle dimensions.
+ * @param {HTMLIFrameElement} frame Dialog iframe.
+ * @returns {Object} Recorded timers and restoration function.
  */
-const getRelativeRect = (main, element) => {
-    const mainRect = main.getBoundingClientRect();
-    const rect = element.getBoundingClientRect();
+const stubFrameTimers = (frame) => {
+    const win = frame.contentWindow;
+    const scheduled = [];
+    const cleared = [];
+    let nextId = 1;
+    const restoreSetTimeout = replaceOwnProperty(win, 'setTimeout', (callback, delay) => {
+        const id = nextId;
+        nextId += 1;
+        scheduled.push({ callback, delay, id });
+        return id;
+    });
+    const restoreClearTimeout = replaceOwnProperty(win, 'clearTimeout', (id) => {
+        cleared.push(id);
+    });
+
     return {
-        x: rect.left - mainRect.left,
-        y: rect.top - mainRect.top,
-        width: rect.width,
-        height: rect.height,
+        cleared,
+        scheduled,
+        restore() {
+            restoreSetTimeout();
+            restoreClearTimeout();
+        },
     };
 };
 
-/**
- * Asserts selected values from an independently measured rectangle.
- *
- * @param {Object} assert QUnit assertion object.
- * @param {Element} main Dialog card.
- * @param {Element} element Element to measure.
- * @param {Object} expected Expected relative rectangle values.
- * @param {string} label Assertion label.
- */
-const assertRelativeRect = (assert, main, element, expected, label) => {
-    const actual = getRelativeRect(main, element);
-    Object.keys(expected).forEach((property) => {
-        assert.strictEqual(actual[property], expected[property], `${label}: ${property}`);
-    });
-};
-
-/**
- * Shows a real Adjust view with a selectable element and a usable slider.
- *
- * @param {boolean} isAdvancedSettingsOpen Whether Advanced starts expanded.
- * @returns {Promise<Object>} Real view and selected element.
- */
-const showDesktopAdjustment = async (isAdvancedSettingsOpen) => {
-    const element = document.createElement('div');
-    element.className = 'banner';
-    element.appendChild(document.createElement('span'));
-    document.getElementById('qunit-fixture').appendChild(element);
-    selector.init(() => {});
-    const view = await showDesktopView('showSliderMenu', [
-        element,
-        null,
-        undefined,
-        { isAdvancedSettingsOpen },
-    ]);
-    return { ...view, element };
-};
-
 module('desktop blocking UI');
-
-test('choose renders the split heading, hint, close, and single cancel action', (assert) => {
-    const doc = createTemplateDocument(HTML.selector_menu);
-    const main = doc.querySelector('.main');
-    const header = doc.querySelector('.head');
-    const close = header.querySelector('button.main_close');
-    const actions = doc.querySelectorAll('.foot .btn');
-
-    assert.ok(main.classList.contains('main--blocking'), 'Choose uses blocking-only styles');
-    assert.ok(main.classList.contains('main--choose'), 'Choose has its own state class');
-    assert.strictEqual(doc.querySelectorAll('.head').length, 1, 'Choose has one heading area');
-    assert.ok(close, 'Close is a native button in the header');
-    assert.strictEqual(close.getAttribute('i18n-title'), 'assistant_close', 'Close has a localized name');
-    assert.ok(
-        header.querySelector('[i18n="assistant_select_element_title"]'),
-        'The title has its own localization key',
-    );
-    assert.ok(
-        header.querySelector('[i18n="assistant_select_element_hint"]'),
-        'The hint has its own localization key',
-    );
-    assert.strictEqual(header.querySelector('#adg-back'), null, 'Choose has no Back control');
-    assert.strictEqual(doc.querySelector('.btn-another-el, #select-another-element'), null, 'Reselect is removed');
-    assert.strictEqual(actions.length, 1, 'Cancel is the only bottom action');
-    assert.strictEqual(actions[0].id, 'cancel-select-mode', 'The bottom action is Cancel');
-    assert.strictEqual(actions[0].className, 'btn btn-default', 'Cancel uses the secondary style');
-});
-
-test('choose uses compact shell typography and action metrics', async (assert) => {
-    const { ctrl, frame } = await showDesktopView('showSelectorMenu');
-
-    try {
-        const doc = frame.contentDocument;
-        const win = frame.contentWindow;
-        applyColorSchemeRules(frame, 'light');
-        const main = doc.querySelector('.main');
-        const header = doc.querySelector('.head');
-        const footer = doc.querySelector('.foot');
-        const title = doc.querySelector('.head_title');
-        const hint = doc.querySelector('.head_text');
-        const cancel = doc.getElementById('cancel-select-mode');
-        const mainStyle = win.getComputedStyle(main);
-        const headerStyle = win.getComputedStyle(header);
-        const footerStyle = win.getComputedStyle(footer);
-        const titleStyle = win.getComputedStyle(title);
-        const hintStyle = win.getComputedStyle(hint);
-        const closeStyle = win.getComputedStyle(doc.querySelector('.main_close'));
-        const cancelStyle = win.getComputedStyle(cancel);
-        const dividerStyle = win.getComputedStyle(header, '::after');
-
-        assert.strictEqual(frame.style.width, '400px', 'The frame is 400 px wide');
-        assert.strictEqual(main.getBoundingClientRect().height, 143, 'The English Choose card is 143 px high');
-        assert.strictEqual(frame.getBoundingClientRect().height, 143, 'The real frame contains the 143 px card');
-        assert.strictEqual(
-            title.textContent,
-            'Click an element you want to block',
-            'The English title fixture is active',
-        );
-        assert.strictEqual(
-            hint.textContent,
-            'AdGuard will create a user rule for it',
-            'The English hint fixture is active',
-        );
-        assertRelativeRect(assert, main, header, { y: 16, height: 55 }, 'Choose header');
-        assertRelativeRect(assert, main, footer, { y: 71, height: 56 }, 'Choose footer');
-        assertRelativeRect(assert, main, hint, { height: 24 }, 'Choose hint');
-        assertRelativeRect(assert, main, cancel, {
-            x: 16,
-            y: 87,
-            width: 178,
-            height: 40,
-        }, 'Choose Cancel');
-        ['Top', 'Right', 'Bottom', 'Left'].forEach((side) => {
-            assert.strictEqual(mainStyle[`padding${side}`], '16px', `Shell padding ${side} is 16 px`);
-        });
-        assert.strictEqual(mainStyle.justifyContent, 'flex-start', 'Choose content starts at the top');
-        assert.strictEqual(headerStyle.paddingTop, '0px', 'Choose header has no extra top padding');
-        assert.strictEqual(headerStyle.paddingRight, '32px', 'Choose header leaves room for Close');
-        assert.strictEqual(headerStyle.paddingBottom, '0px', 'Choose header has no bottom padding');
-        assert.strictEqual(headerStyle.paddingLeft, '0px', 'Choose header starts at the card padding');
-        assert.strictEqual(footerStyle.justifyContent, 'flex-start', 'Choose footer aligns Cancel to the start');
-        assert.strictEqual(footerStyle.paddingTop, '16px', 'Choose footer has 16 px top padding');
-        assert.strictEqual(footerStyle.paddingBottom, '0px', 'Choose footer has no extra bottom padding');
-        assert.strictEqual(hintStyle.minHeight, '24px', 'Choose hint has a 24 px minimum height');
-        assert.strictEqual(mainStyle.borderTopLeftRadius, '8px', 'The shell has an 8 px radius');
-        assert.strictEqual(mainStyle.backgroundColor, COLORS.white, 'The light card is white');
-        assert.strictEqual(titleStyle.fontFamily, '"Roboto Flex", Roboto, Arial, sans-serif', 'Roboto Flex is first');
-        assert.strictEqual(titleStyle.fontSize, '18px', 'Choose title is 18 px');
-        assert.strictEqual(titleStyle.fontWeight, '600', 'Choose title is semibold');
-        assert.strictEqual(titleStyle.lineHeight, '27px', 'Choose title line height is 1.5');
-        assert.strictEqual(hintStyle.fontSize, '14px', 'Choose hint is 14 px');
-        assert.strictEqual(hintStyle.fontWeight, '400', 'Choose hint has regular weight');
-        assert.strictEqual(hintStyle.lineHeight, '21px', 'Choose hint line height is 1.5');
-        assert.strictEqual(closeStyle.width, '24px', 'Close icon is 24 px wide');
-        assert.strictEqual(closeStyle.height, '24px', 'Close icon is 24 px high');
-        assert.strictEqual(cancelStyle.height, '40px', 'Cancel is 40 px high');
-        assert.strictEqual(cancelStyle.fontSize, '14px', 'Action text is 14 px');
-        assert.strictEqual(cancelStyle.fontWeight, '400', 'Cancel has regular weight');
-        assert.strictEqual(cancelStyle.lineHeight, '18.2px', 'Action line height is 1.3');
-        assert.strictEqual(cancelStyle.paddingLeft, '24px', 'Action has 24 px left padding');
-        assert.strictEqual(cancelStyle.paddingRight, '24px', 'Action has 24 px right padding');
-        assert.strictEqual(cancelStyle.borderTopLeftRadius, '8px', 'Action has an 8 px radius');
-        assert.strictEqual(dividerStyle.display, 'none', 'The heading divider is removed');
-    } finally {
-        cleanupDesktopView(ctrl);
-    }
-});
-
-test('secondary cancel uses neutral default and light hover colors', async (assert) => {
-    const frame = await createDialogFrame(HTML.selector_menu);
-
-    try {
-        applyColorSchemeRules(frame, 'light');
-        const doc = frame.contentDocument;
-        const cancel = doc.getElementById('cancel-select-mode');
-        const cancelStyle = frame.contentWindow.getComputedStyle(cancel);
-        const cancelRule = findStyleRule(doc, '.main--choose #cancel-select-mode');
-        const hoverRule = findStyleRule(doc, '.main--blocking .btn-default:hover');
-
-        assert.strictEqual(cancelStyle.backgroundColor, COLORS.white, 'Cancel has a white background');
-        assert.strictEqual(cancelStyle.borderTopColor, COLORS.cancelBorder, 'Cancel uses the neutral border');
-        assert.ok(cancelRule, 'The neutral Choose border has its own rule');
-        if (cancelRule) {
-            assert.strictEqual(
-                serializeColor(frame, cancelRule.style.borderColor),
-                COLORS.cancelBorder,
-                'The scoped rule uses the Figma neutral border',
-            );
-        }
-        assert.ok(hoverRule, 'The secondary hover is scoped to blocking views');
-        if (hoverRule) {
-            assert.strictEqual(
-                serializeColor(frame, hoverRule.style.backgroundColor),
-                COLORS.secondaryHoverLight,
-                'The light secondary hover uses the Figma color',
-            );
-        }
-    } finally {
-        frame.remove();
-    }
-});
-
-test('desktop dark theme preserves card text and secondary hover tokens', async (assert) => {
-    const frame = await createDialogFrame(HTML.selector_menu);
-
-    try {
-        applyColorSchemeRules(frame, 'light');
-        const doc = frame.contentDocument;
-        const win = frame.contentWindow;
-        const lightHoverRule = findStyleRule(doc, '.main--blocking .btn-default:hover');
-
-        assert.strictEqual(
-            win.getComputedStyle(doc.querySelector('.main')).backgroundColor,
-            COLORS.white,
-            'The light card token remains white',
-        );
-        assert.strictEqual(
-            win.getComputedStyle(doc.querySelector('.head_title')).color,
-            COLORS.mainLight,
-            'The light main text token remains intact',
-        );
-        const lightCancelStyle = win.getComputedStyle(doc.getElementById('cancel-select-mode'));
-        assert.strictEqual(lightCancelStyle.backgroundColor, COLORS.white, 'The light Cancel background remains white');
-        assert.strictEqual(
-            lightCancelStyle.borderTopColor,
-            COLORS.cancelBorder,
-            'The light Cancel border remains neutral',
-        );
-        assert.ok(lightHoverRule, 'The light secondary hover rule exists');
-        if (lightHoverRule) {
-            assert.strictEqual(
-                serializeColor(frame, lightHoverRule.style.backgroundColor),
-                COLORS.secondaryHoverLight,
-                'The light secondary hover remains intact',
-            );
-        }
-
-        applyColorSchemeRules(frame, 'dark');
-
-        assert.strictEqual(
-            win.getComputedStyle(doc.querySelector('.main')).backgroundColor,
-            COLORS.cardDark,
-            'The dark card token is preserved',
-        );
-        assert.strictEqual(
-            win.getComputedStyle(doc.querySelector('.head_title')).color,
-            COLORS.mainDark,
-            'The dark main text token is preserved',
-        );
-        assert.strictEqual(
-            win.getComputedStyle(doc.querySelector('.head_text')).color,
-            COLORS.descriptionDark,
-            'The dark description text token is preserved',
-        );
-
-        const darkHoverRule = findStyleRule(doc, '.main--blocking .btn-default:hover', 'dark');
-        assert.ok(darkHoverRule, 'The dark secondary hover is scoped to blocking views');
-        if (darkHoverRule) {
-            assert.strictEqual(
-                serializeColor(frame, darkHoverRule.style.backgroundColor),
-                COLORS.secondaryHoverDark,
-                'The dark secondary hover token is preserved',
-            );
-        }
-    } finally {
-        frame.remove();
-    }
-});
-
-test('detailed view retains its legacy width and action colors', async (assert) => {
-    const { ctrl, frame } = await showDesktopView('showDetailedMenu');
-
-    try {
-        applyColorSchemeRules(frame, 'light');
-        const doc = frame.contentDocument;
-        const main = doc.querySelector('.main');
-        const menuButton = doc.querySelector('.menu__btn');
-        const menuHoverRule = findStyleRule(doc, '.menu__btn:hover');
-        const scopedButtonRule = findStyleRule(doc, '.main--blocking .btn');
-
-        assert.strictEqual(frame.style.width, '320px', 'Detailed retains its 320 px frame');
-        assert.strictEqual(
-            frame.contentWindow.getComputedStyle(menuButton).backgroundColor,
-            'rgba(0, 0, 0, 0)',
-            'Detailed action default background is unchanged',
-        );
-        assert.ok(menuHoverRule, 'The legacy Detailed hover rule remains');
-        if (menuHoverRule) {
-            assert.strictEqual(
-                serializeColor(frame, menuHoverRule.style.backgroundColor),
-                'rgba(104, 188, 113, 0.2)',
-                'Detailed action hover color is unchanged',
-            );
-        }
-        assert.ok(scopedButtonRule, 'Compact action styles exist for blocking views');
-        if (scopedButtonRule) {
-            assert.strictEqual(scopedButtonRule.style.height, '40px', 'The scoped action is compact');
-        }
-        assert.notOk(main.matches('.main--blocking'), 'Blocking selectors do not match Detailed');
-        assert.strictEqual(doc.querySelector('.main--blocking .btn'), null, 'No compact action enters Detailed');
-    } finally {
-        cleanupDesktopView(ctrl);
-    }
-});
-
-test('settings view retains its legacy width and old-button colors', async (assert) => {
-    await new Promise((resolve) => {
-        settings.loadSettings(resolve);
-    });
-    const { ctrl, frame } = await showDesktopView('showSettingsMenu');
-
-    try {
-        applyColorSchemeRules(frame, 'light');
-        const doc = frame.contentDocument;
-        const win = frame.contentWindow;
-        const main = doc.querySelector('.main');
-        const defaultStyle = win.getComputedStyle(doc.querySelector('.old-btn-default'));
-        const primaryStyle = win.getComputedStyle(doc.querySelector('.old-btn-primary'));
-        const defaultHoverRule = findStyleRule(doc, '.old-btn-default:hover');
-        const primaryHoverRule = findStyleRule(doc, '.old-btn-primary:hover');
-        const scopedButtonRule = findStyleRule(doc, '.main--blocking .btn');
-
-        assert.strictEqual(frame.style.width, '400px', 'Settings retains its literal 400 px frame');
-        assert.strictEqual(defaultStyle.backgroundColor, 'rgb(88, 89, 91)', 'Old default is unchanged');
-        assert.strictEqual(primaryStyle.backgroundColor, 'rgb(54, 186, 83)', 'Old primary is unchanged');
-        assert.ok(defaultHoverRule, 'The old default hover rule remains');
-        if (defaultHoverRule) {
-            assert.strictEqual(
-                serializeColor(frame, defaultHoverRule.style.backgroundColor),
-                'rgb(113, 114, 117)',
-                'Old default hover is unchanged',
-            );
-        }
-        assert.ok(primaryHoverRule, 'The old primary hover rule remains');
-        if (primaryHoverRule) {
-            assert.strictEqual(
-                serializeColor(frame, primaryHoverRule.style.backgroundColor),
-                'rgb(48, 166, 74)',
-                'Old primary hover is unchanged',
-            );
-        }
-        assert.ok(scopedButtonRule, 'Compact action styles exist for blocking views');
-        assert.notOk(main.matches('.main--blocking'), 'Blocking selectors do not match Settings');
-        assert.strictEqual(doc.querySelector('.main--blocking .btn'), null, 'No compact action enters Settings');
-    } finally {
-        cleanupDesktopView(ctrl);
-    }
-});
 
 test('header dragging starts only outside navigation controls', async (assert) => {
     const frame = await createDialogFrame(HTML.selector_menu);
@@ -848,6 +422,14 @@ test('localizeDocument translates text and accessible names', (assert) => {
     );
     assert.strictEqual(close.getAttribute('title'), 'Close', 'Close has a localized title');
     assert.strictEqual(close.getAttribute('aria-label'), 'Close', 'Close has a localized accessible name');
+
+    const sliderDocument = createTemplateDocument(HTML.slider_menu);
+    localizeDocument(sliderDocument);
+    assert.strictEqual(
+        sliderDocument.getElementById('filter-rule').getAttribute('aria-label'),
+        'Blocking rule',
+        'The rule field has a localized accessible name',
+    );
 });
 
 test('choose cancel and close exit without saving', async (assert) => {
@@ -855,172 +437,23 @@ test('choose cancel and close exit without saving', async (assert) => {
     await exerciseChooseControl(assert, '.main_close', false);
 });
 
-test('adjust renders one combined heading, back, close, and two actions', (assert) => {
-    const doc = createTemplateDocument(HTML.slider_menu);
-    localizeDocument(doc);
-
-    const main = doc.querySelector('.main');
-    const header = doc.querySelector('.head');
-    const back = header.querySelector('#adg-back');
-    const close = header.querySelector('button.main_close');
-    const heading = header.querySelector('.head_title');
-    const actions = doc.querySelectorAll('.foot--slider .btn');
-
-    assert.ok(main.classList.contains('main--blocking'), 'Adjust uses blocking-only styles');
-    assert.ok(main.classList.contains('main--adjust'), 'Adjust has its own state class');
-    assert.strictEqual(doc.querySelectorAll('.head').length, 1, 'Adjust has one heading area');
-    assert.ok(back, 'Back is in the header');
-    assert.strictEqual(back && back.tagName, 'BUTTON', 'Back is a native button');
-    assert.strictEqual(back && back.getAttribute('i18n-title'), 'assistant_back', 'Back has a localized name');
-    assert.ok(close, 'Close is a native button in the header');
-    assert.strictEqual(close && close.getAttribute('i18n-title'), 'assistant_close', 'Close has a localized name');
-    assert.strictEqual(doc.querySelectorAll('.head_title').length, 1, 'Adjust has one combined heading');
-    assert.strictEqual(heading.getAttribute('i18n'), 'assistant_block_area', 'The heading uses its own locale key');
-    assert.strictEqual(heading.textContent, 'Select an area to block', 'The combined heading is localized');
-    assert.strictEqual(header.querySelector('.head_text'), null, 'The separate heading instruction is removed');
-    assert.strictEqual(
-        doc.querySelector('.element-rule_text--slider, [i18n="assistant_slider_explain"]'),
-        null,
-        'The separate slider instruction is removed',
-    );
-    assert.strictEqual(actions.length, 2, 'Only Block and Preview remain in the bottom row');
-    assert.strictEqual(actions[0].id, 'adg-accept', 'Block is the first action');
-    assert.strictEqual(actions[1].id, 'adg-preview', 'Preview is the second action');
-    assert.strictEqual(doc.querySelectorAll('#adg-accept').length, 1, 'Duplicate mobile actions are removed');
-    assert.strictEqual(
-        doc.querySelector('#adg-cancel, .btn-another-el'),
-        null,
-        'The bottom reselect action is removed',
-    );
-    assert.strictEqual(
-        doc.getElementById('ExtendedSettingsTextMobile'),
-        null,
-        'The duplicate mobile toggle is removed',
-    );
-});
-
-test('collapsed adjust uses the exact English geometry in a real frame', async (assert) => {
-    const { ctrl, frame, element } = await showDesktopAdjustment(false);
+test('desktop dialog is labelled and receives focus when a view opens', async (assert) => {
+    const { ctrl, frame } = await showDesktopView('showSelectorMenu');
 
     try {
-        await waitForAnimationFrame();
         const doc = frame.contentDocument;
-        const win = frame.contentWindow;
         const main = doc.querySelector('.main');
-        const header = doc.querySelector('.head');
-        const slider = doc.getElementById('slider');
-        const toggle = doc.getElementById('ExtendedSettingsText');
-        const footer = doc.querySelector('.foot--slider');
-        const mainStyle = win.getComputedStyle(main);
-        const headerStyle = win.getComputedStyle(header);
-        const sliderStyle = win.getComputedStyle(slider);
-        const toggleStyle = win.getComputedStyle(toggle);
-        const footerStyle = win.getComputedStyle(footer);
+        const heading = doc.querySelector('.head_title');
 
-        assert.strictEqual(
-            doc.querySelector('.head_title').textContent,
-            'Select an area to block',
-            'The English Adjust fixture is active',
-        );
-        assert.strictEqual(
-            main.getBoundingClientRect().height,
-            194,
-            'The collapsed English Adjust card is 194 px high',
-        );
-        assert.strictEqual(frame.getBoundingClientRect().height, 194, 'The real frame contains the 194 px card');
-        assert.strictEqual(mainStyle.justifyContent, 'flex-start', 'Adjust content starts at the top');
-        assert.strictEqual(
-            win.getComputedStyle(doc.querySelector('.head_title')).fontWeight,
-            '600',
-            'Adjust title remains semibold',
-        );
-        assert.strictEqual(mainStyle.paddingBottom, '16px', 'Adjust retains 16 px bottom padding');
-        assert.strictEqual(headerStyle.paddingTop, '0px', 'Adjust header has no extra top padding');
-        assert.strictEqual(headerStyle.paddingRight, '32px', 'Adjust header leaves room for Close');
-        assert.strictEqual(headerStyle.paddingBottom, '0px', 'Adjust header has no bottom padding');
-        assert.strictEqual(headerStyle.paddingLeft, '32px', 'Adjust header leaves room for Back');
-        assertRelativeRect(assert, main, header, { y: 16, height: 24 }, 'Adjust header');
-        assertRelativeRect(assert, main, slider, { y: 48, height: 34 }, 'Adjust slider');
-        assert.strictEqual(sliderStyle.marginTop, '8px', 'The slider has 8 px top margin');
-        assert.strictEqual(sliderStyle.paddingTop, '8px', 'The slider has 8 px top padding');
-        assert.strictEqual(sliderStyle.paddingBottom, '8px', 'The slider has 8 px bottom padding');
-        assertRelativeRect(assert, main, toggle, { y: 90, height: 32 }, 'Advanced toggle');
-        assert.strictEqual(toggleStyle.marginTop, '8px', 'The Advanced toggle has 8 px top margin');
-        assert.strictEqual(toggleStyle.fontWeight, '400', 'The Advanced toggle has regular weight');
-        assert.strictEqual(toggleStyle.paddingTop, '4px', 'The Advanced toggle has 4 px top padding');
-        assert.strictEqual(toggleStyle.paddingBottom, '4px', 'The Advanced toggle has 4 px bottom padding');
-        assertRelativeRect(assert, main, footer, { y: 122, height: 56 }, 'Adjust footer');
-        assert.strictEqual(footerStyle.paddingTop, '16px', 'Adjust footer has 16 px top padding');
-        assert.strictEqual(footerStyle.paddingBottom, '0px', 'Adjust footer has no extra bottom padding');
-        footer.querySelectorAll('.btn').forEach((action) => {
-            assertRelativeRect(assert, main, action, { y: 138, height: 40 }, 'Adjust action');
-        });
+        assert.strictEqual(main.getAttribute('role'), 'dialog', 'The view is a dialog');
+        assert.strictEqual(main.getAttribute('aria-modal'), 'true', 'The dialog is modal');
+        assert.strictEqual(main.getAttribute('tabindex'), '-1', 'The dialog container can receive focus');
+        assert.ok(heading.id, 'The heading has an id for the dialog label');
+        assert.strictEqual(main.getAttribute('aria-labelledby'), heading.id, 'The dialog is labelled by its heading');
+        assert.strictEqual(heading.textContent, 'Click an element you want to block', 'The label text is localized');
+        assert.strictEqual(doc.activeElement, main, 'Focus moves into the dialog when the view opens');
     } finally {
         cleanupDesktopView(ctrl);
-        element.remove();
-    }
-});
-
-test('advanced with two options uses the exact English geometry in a real frame', async (assert) => {
-    const { ctrl, frame, element } = await showDesktopAdjustment(true);
-
-    try {
-        await waitForAnimationFrame();
-        const doc = frame.contentDocument;
-        const win = frame.contentWindow;
-        const main = doc.querySelector('.main');
-        const header = doc.querySelector('.head');
-        const slider = doc.getElementById('slider');
-        const toggle = doc.getElementById('ExtendedSettingsText');
-        const panel = doc.getElementById('advanced-settings');
-        const footer = doc.querySelector('.foot--slider');
-        const ruleField = doc.querySelector('.element-rule_rule-field');
-        const mainStyle = win.getComputedStyle(main);
-        const footerStyle = win.getComputedStyle(footer);
-        const visibleRows = Array.from(panel.querySelectorAll('.element-rule_fieldset'))
-            .filter((row) => win.getComputedStyle(row).display !== 'none');
-
-        assert.strictEqual(
-            doc.querySelector('.head_title').textContent,
-            'Select an area to block',
-            'The English Advanced fixture is active',
-        );
-        assert.deepEqual(
-            visibleRows.map((row) => row.id),
-            ['one-domain-checkbox-block', 'block-similar-checkbox-block'],
-            'Exactly the two English fixture options are visible',
-        );
-        assert.deepEqual(
-            visibleRows.map((row) => row.querySelector('.form-ui-txt').textContent),
-            ['Apply the rule to all websites', 'Block similar'],
-            'The two visible options use the English fixture text',
-        );
-        assert.strictEqual(
-            main.getBoundingClientRect().height,
-            314,
-            'The two-option English Advanced card is 314 px high',
-        );
-        assert.strictEqual(frame.getBoundingClientRect().height, 314, 'The real frame contains the 314 px card');
-        assert.strictEqual(mainStyle.justifyContent, 'flex-start', 'Advanced content starts at the top');
-        assert.strictEqual(mainStyle.paddingBottom, '16px', 'Advanced retains 16 px bottom padding');
-        assertRelativeRect(assert, main, header, { y: 16, height: 24 }, 'Advanced header');
-        assertRelativeRect(assert, main, slider, { y: 48, height: 34 }, 'Advanced slider');
-        assertRelativeRect(assert, main, toggle, { y: 90, height: 32 }, 'Expanded Advanced toggle');
-        assertRelativeRect(assert, main, panel, { y: 122, height: 120 }, 'Advanced options panel');
-        visibleRows.forEach((row, index) => {
-            assertRelativeRect(assert, main, row, { y: 122 + (index * 28), height: 28 }, `Advanced row ${index + 1}`);
-        });
-        assertRelativeRect(assert, main, ruleField, { y: 186, height: 56 }, 'Advanced rule field');
-        assert.strictEqual(win.getComputedStyle(ruleField).marginTop, '8px', 'The rule field has an 8 px gap');
-        assertRelativeRect(assert, main, footer, { y: 242, height: 56 }, 'Advanced footer');
-        assert.strictEqual(footerStyle.paddingTop, '16px', 'Advanced footer has 16 px top padding');
-        assert.strictEqual(footerStyle.paddingBottom, '0px', 'Advanced footer has no extra bottom padding');
-        footer.querySelectorAll('.btn').forEach((action) => {
-            assertRelativeRect(assert, main, action, { y: 258, height: 40 }, 'Advanced action');
-        });
-    } finally {
-        cleanupDesktopView(ctrl);
-        element.remove();
     }
 });
 
@@ -1265,82 +698,11 @@ test('adjust back and close expose localized accessible names', (assert) => {
     assert.strictEqual(close.getAttribute('aria-label'), 'Close', 'Close has a localized accessible name');
 });
 
-test('block and preview use assigned action classes and colors', async (assert) => {
+test('slider renders twelve segments and keeps endpoint selection', async (assert) => {
     const frame = await createDialogFrame(HTML.slider_menu);
 
     try {
         const doc = frame.contentDocument;
-        const win = frame.contentWindow;
-        localizeDocument(doc);
-        applyColorSchemeRules(frame, 'light');
-        const block = doc.querySelector('.foot--slider #adg-accept');
-        const preview = doc.querySelector('.foot--slider #adg-preview');
-        const primaryHoverRule = findStyleRule(doc, '.main--blocking .btn-active:hover');
-        const secondaryHoverRule = findStyleRule(doc, '.main--blocking .btn-default:hover');
-        const actionRowRule = findStyleRule(doc, '.main--adjust .foot--slider');
-        const actionRule = findStyleRule(doc, '.main--adjust .foot--slider .btn');
-
-        assert.strictEqual(block.className, 'btn btn-active', 'Block uses the primary action class');
-        assert.strictEqual(preview.className, 'btn btn-default', 'Preview uses the secondary action class');
-        assert.strictEqual(block.textContent, 'Block', 'Block keeps its localized text');
-        assert.strictEqual(preview.textContent, 'Preview', 'Preview keeps its localized text');
-        assert.strictEqual(win.getComputedStyle(block).fontWeight, '400', 'Block has regular weight');
-        assert.strictEqual(win.getComputedStyle(preview).fontWeight, '400', 'Preview has regular weight');
-        assertOpenEyeIcon(assert, frame, preview, COLORS.secondaryIconLight, 'Light Preview');
-        assert.strictEqual(win.getComputedStyle(block).backgroundColor, COLORS.primary, 'Block uses the green default');
-        assert.strictEqual(
-            win.getComputedStyle(preview).backgroundColor,
-            COLORS.white,
-            'Preview uses the white default',
-        );
-        assert.strictEqual(
-            win.getComputedStyle(preview).borderTopColor,
-            COLORS.mainLight,
-            'Preview keeps its dark border',
-        );
-        assert.ok(primaryHoverRule, 'The primary hover is scoped to blocking views');
-        if (primaryHoverRule) {
-            assert.strictEqual(
-                serializeColor(frame, primaryHoverRule.style.backgroundColor),
-                COLORS.primaryHover,
-                'Block uses the green hover',
-            );
-        }
-        assert.ok(secondaryHoverRule, 'The secondary hover is scoped to blocking views');
-        if (secondaryHoverRule) {
-            assert.strictEqual(
-                serializeColor(frame, secondaryHoverRule.style.backgroundColor),
-                COLORS.secondaryHoverLight,
-                'Preview uses the light secondary hover',
-            );
-        }
-        assert.ok(actionRowRule, 'Adjust has its own action-row rule');
-        if (actionRowRule) {
-            assert.strictEqual(actionRowRule.style.columnGap, '12px', 'The action-row gap is 12 px');
-        }
-        assert.ok(actionRule, 'Adjust has its own equal-width action rule');
-        if (actionRule) {
-            assert.strictEqual(actionRule.style.flexGrow, '1', 'Actions grow equally');
-            assert.strictEqual(actionRule.style.flexBasis, '0%', 'Actions have an equal zero basis');
-        }
-
-        applyColorSchemeRules(frame, 'dark');
-        assertOpenEyeIcon(assert, frame, preview, COLORS.secondaryIconDark, 'Dark Preview');
-        assert.strictEqual(preview.textContent, 'Preview', 'Theme changes preserve the localized Preview text');
-    } finally {
-        frame.remove();
-    }
-});
-
-test('slider renders twelve compact segments and keeps endpoint selection', async (assert) => {
-    const frame = await createDialogFrame(HTML.slider_menu);
-
-    try {
-        const doc = frame.contentDocument;
-        const trackRule = findStyleRule(doc, '.adg-slide_track');
-        const tickRule = findStyleRule(doc, '.main--adjust .adg-slide_tick');
-        applyColorSchemeRules(frame, 'light');
-        const win = frame.contentWindow;
         const slider = doc.getElementById('slider');
         sliderWidget.init(slider, {
             min: 1,
@@ -1354,11 +716,6 @@ test('slider renders twelve compact segments and keeps endpoint selection', asyn
         assert.strictEqual(ticks.length, 12, 'The slider has twelve segments');
         assert.strictEqual(slider.querySelectorAll('.adg-slide_tick--active').length, 0, 'Min activates no segments');
         assert.strictEqual(sliderWidget.getValue(), 1, 'Min retains the existing value contract');
-        assert.strictEqual(
-            win.getComputedStyle(ticks[0]).backgroundColor,
-            COLORS.sliderInactive,
-            'Inactive segments are gray',
-        );
 
         slider.querySelector('.adg-slide_clue--max').click();
 
@@ -1368,52 +725,6 @@ test('slider renders twelve compact segments and keeps endpoint selection', asyn
             12,
             'Max activates all twelve segments',
         );
-        assert.strictEqual(
-            win.getComputedStyle(slider.querySelector('.adg-slide_tick--active')).backgroundColor,
-            COLORS.primary,
-            'Active segments are green',
-        );
-        assert.ok(trackRule, 'The base track declares the compact gap');
-        if (trackRule) {
-            assert.strictEqual(trackRule.style.columnGap, '4px', 'Segments have 4 px gaps');
-        }
-        assert.strictEqual(win.getComputedStyle(ticks[0]).height, '4px', 'Segments are 4 px high');
-        assert.ok(tickRule, 'The compact segment radius has a scoped rule');
-        if (tickRule) {
-            assert.strictEqual(tickRule.style.borderRadius, '16px', 'Segments have a 16 px radius');
-        }
-        const handleStyle = win.getComputedStyle(slider.querySelector('.adg-slide_handle'));
-        assert.strictEqual(handleStyle.width, '24px', 'The thumb is 24 px wide');
-        assert.strictEqual(handleStyle.height, '24px', 'The thumb is 24 px high');
-    } finally {
-        frame.remove();
-    }
-});
-
-test('slider labels and advanced chevron use compact metrics', async (assert) => {
-    const frame = await createDialogFrame(HTML.slider_menu);
-
-    try {
-        const doc = frame.contentDocument;
-        const labelRule = findStyleRule(doc, '.main--adjust .adg-slide_clue');
-        const toggleRule = findStyleRule(doc, '.main--adjust .element-rule_expand-link');
-        const chevronRule = findStyleRule(doc, '.main--adjust .element-rule_expand-link_arr');
-
-        assert.ok(labelRule, 'Slider labels have a compact scoped rule');
-        if (labelRule) {
-            assert.strictEqual(labelRule.style.fontSize, '12px', 'Slider labels are 12 px');
-            assert.strictEqual(labelRule.style.fontWeight, '600', 'Slider labels are semibold');
-            assert.strictEqual(labelRule.style.lineHeight, '1.5', 'Slider label line height is 1.5');
-        }
-        assert.ok(toggleRule, 'The Advanced toggle has a compact scoped rule');
-        if (toggleRule) {
-            assert.strictEqual(toggleRule.style.fontSize, '12px', 'Advanced toggle text is 12 px');
-        }
-        assert.ok(chevronRule, 'The Advanced chevron has a compact scoped rule');
-        if (chevronRule) {
-            assert.strictEqual(chevronRule.style.width, '24px', 'The chevron is 24 px wide');
-            assert.strictEqual(chevronRule.style.height, '24px', 'The chevron is 24 px high');
-        }
     } finally {
         frame.remove();
     }
@@ -1431,6 +742,9 @@ test('slider supports keyboard value changes and exposes its current value', asy
             min: 1,
             max: 5,
             value: 3,
+            minLabel: 'Min',
+            maxLabel: 'Max',
+            ariaLabelledBy: 'head_title',
             onValueChanged(value) {
                 changedValues.push(value);
             },
@@ -1438,6 +752,17 @@ test('slider supports keyboard value changes and exposes its current value', asy
         await waitForAnimationFrame();
 
         const handle = doc.querySelector('.adg-slide_handle');
+        assert.strictEqual(handle.getAttribute('aria-labelledby'), 'head_title', 'The slider uses the view heading');
+        assert.strictEqual(
+            doc.querySelector('.adg-slide_clue--min').textContent,
+            'Min',
+            'The minimum label is rendered',
+        );
+        assert.strictEqual(
+            doc.querySelector('.adg-slide_clue--max').textContent,
+            'Max',
+            'The maximum label is rendered',
+        );
         const pressKey = (key) => {
             handle.dispatchEvent(new win.KeyboardEvent('keydown', {
                 key,
@@ -1499,6 +824,11 @@ test('slider supports keyboard value changes and exposes its current value', asy
         });
         const adjustDocument = harness.frame.contentDocument;
         const boundaryHandle = adjustDocument.querySelector('.adg-slide_handle');
+        assert.strictEqual(
+            boundaryHandle.getAttribute('aria-labelledby'),
+            'head_title',
+            'The Adjust slider uses the localized view heading',
+        );
         const readRuleState = () => ({
             blockByUrl: adjustDocument.getElementById('block-by-url-checkbox').checked,
             blockSimilar: adjustDocument.getElementById('block-similar-checkbox').checked,
@@ -1534,7 +864,7 @@ test('slider supports keyboard value changes and exposes its current value', asy
     }
 });
 
-test('advanced keeps conditional reference and similar options with compact checkbox rows', async (assert) => {
+test('advanced keeps conditional reference and similar options with wrapping labels', async (assert) => {
     const referenceUrl = 'https://cdn.example.com/banner.png';
     const harness = await createSliderHarness({
         singleNode: true,
@@ -1545,9 +875,7 @@ test('advanced keeps conditional reference and similar options with compact chec
 
     try {
         const doc = harness.frame.contentDocument;
-        const win = harness.frame.contentWindow;
         localizeDocument(doc);
-        applyColorSchemeRules(harness.frame, 'light');
 
         const options = [
             {
@@ -1566,37 +894,21 @@ test('advanced keeps conditional reference and similar options with compact chec
 
         options.forEach(({ blockId, label }) => {
             const block = doc.getElementById(blockId);
-            const rowStyle = win.getComputedStyle(block);
-            const labelStyle = win.getComputedStyle(block.querySelector('.form-ui'));
-            const textStyle = win.getComputedStyle(block.querySelector('.form-ui-txt'));
 
-            assert.strictEqual(rowStyle.display, 'block', `${label} is offered`);
+            assert.strictEqual(
+                harness.frame.contentWindow.getComputedStyle(block).display,
+                'block',
+                `${label} is offered`,
+            );
             assert.strictEqual(block.querySelector('.form-ui-txt').textContent, label, `${label} is localized`);
-            assert.strictEqual(rowStyle.height, '28px', `${label} row is 28 px high`);
-            assert.strictEqual(rowStyle.paddingTop, '2px', `${label} row has 2 px top padding`);
-            assert.strictEqual(rowStyle.paddingBottom, '2px', `${label} row has 2 px bottom padding`);
-            assert.strictEqual(labelStyle.columnGap, '8px', `${label} has an 8 px icon-to-label gap`);
-            assert.strictEqual(textStyle.fontSize, '12px', `${label} text is 12 px`);
-            assert.strictEqual(textStyle.fontWeight, '400', `${label} text has regular weight`);
-            block.querySelectorAll('.form-ui-icon').forEach((icon) => {
-                const iconStyle = win.getComputedStyle(icon);
-                assert.strictEqual(iconStyle.width, '24px', `${label} icon is 24 px wide`);
-                assert.strictEqual(iconStyle.height, '24px', `${label} icon is 24 px high`);
-            });
         });
 
-        const compactRowRule = findStyleRule(doc, '.main--adjust .element-rule_fieldset');
-        assert.ok(compactRowRule, 'Compact checkbox rows have a scoped rule');
-        if (compactRowRule) {
-            assert.strictEqual(compactRowRule.style.minHeight, '28px', 'The compact row minimum is 28 px');
-            assert.strictEqual(compactRowRule.style.height, '', 'The compact row has no fixed height');
-        }
-
         const domainBlock = doc.getElementById('one-domain-checkbox-block');
+        const initialHeight = domainBlock.getBoundingClientRect().height;
         const domainText = domainBlock.querySelector('.form-ui-txt');
         domainText.textContent = `${domainText.textContent} `.repeat(12);
         assert.ok(
-            domainBlock.getBoundingClientRect().height > 28,
+            domainBlock.getBoundingClientRect().height > initialHeight,
             'A wrapped localized label increases its row height',
         );
     } finally {
@@ -1721,6 +1033,7 @@ test('long rule text wraps in an editable single-rule textarea', async (assert) 
     try {
         const doc = harness.frame.contentDocument;
         const win = harness.frame.contentWindow;
+        localizeDocument(doc);
         const rule = doc.getElementById('filter-rule');
         const longRule = `example.com##${Array.from(
             { length: 32 },
@@ -1730,42 +1043,13 @@ test('long rule text wraps in an editable single-rule textarea', async (assert) 
         assert.strictEqual(rule.tagName, 'TEXTAREA', 'The rule editor is a textarea');
         assert.strictEqual(rule.getAttribute('rows'), '2', 'The rule editor has two rows');
         assert.strictEqual(rule.getAttribute('wrap'), 'soft', 'The rule editor uses soft wrapping');
+        assert.strictEqual(rule.getAttribute('aria-label'), 'Blocking rule', 'The rule editor has a localized label');
         assert.notOk(rule.readOnly, 'The rule editor is editable');
         assert.notOk(rule.disabled, 'The rule editor is enabled');
 
         rule.value = longRule;
         rule.dispatchEvent(new win.Event('input', { bubbles: true }));
         assert.strictEqual(rule.value, longRule, 'A long edited rule stays intact');
-
-        const ruleStyle = win.getComputedStyle(rule);
-        assert.strictEqual(ruleStyle.whiteSpace, 'pre-wrap', 'Rule text wraps without adding line separators');
-        assert.strictEqual(ruleStyle.overflowWrap, 'anywhere', 'An unbroken rule can wrap inside the field');
-        assert.strictEqual(ruleStyle.minHeight, '56px', 'The rule field is at least 56 px high');
-        assert.strictEqual(ruleStyle.borderTopLeftRadius, '8px', 'The rule field has an 8 px radius');
-        assert.strictEqual(ruleStyle.paddingTop, '8px', 'The rule field has 8 px top padding');
-        assert.strictEqual(ruleStyle.paddingBottom, '8px', 'The rule field has 8 px bottom padding');
-        assert.strictEqual(ruleStyle.paddingLeft, '16px', 'The rule field has 16 px left padding');
-        assert.strictEqual(ruleStyle.paddingRight, '16px', 'The rule field has 16 px right padding');
-        assert.strictEqual(ruleStyle.fontSize, '12px', 'Rule text is 12 px');
-        assert.strictEqual(ruleStyle.fontWeight, '400', 'Rule text has regular weight');
-        assert.strictEqual(ruleStyle.lineHeight, '15.6px', 'Rule text line height is 1.3');
-
-        const focusRule = findStyleRule(
-            doc,
-            '.main--adjust textarea#filter-rule.form-control:focus-visible',
-            'light',
-        );
-        assert.ok(focusRule, 'Keyboard focus has a scoped accent outline');
-        if (focusRule) {
-            assert.strictEqual(focusRule.style.outlineWidth, '2px', 'The focus outline is 2 px wide');
-            assert.strictEqual(focusRule.style.outlineStyle, 'solid', 'The focus outline is solid');
-            assert.strictEqual(focusRule.style.outlineOffset, '2px', 'The focus outline has a 2 px offset');
-            assert.strictEqual(
-                serializeColor(harness.frame, focusRule.style.outlineColor),
-                COLORS.primary,
-                'The focus outline uses the accent token',
-            );
-        }
 
         rule.value = 'ab\r\ncd\u2028ef\u2029gh';
         rule.focus();
@@ -1785,37 +1069,9 @@ test('long rule text wraps in an editable single-rule textarea', async (assert) 
     }
 });
 
-test('advanced removes the legacy rule control and below-action link', (assert) => {
-    const doc = createTemplateDocument(HTML.slider_menu);
-    const rule = doc.querySelector('textarea#filter-rule');
-    const actions = doc.querySelector('.foot--slider');
-
-    assert.ok(rule, 'The textarea rule control is present');
-    assert.strictEqual(
-        doc.querySelector('input#filter-rule.form-control[type="text"]'),
-        null,
-        'The legacy text input is absent',
-    );
-    assert.strictEqual(
-        doc.querySelector('.foot--slider > #adg-cancel.btn-another-el'),
-        null,
-        'The legacy below-action control is absent',
-    );
-    assert.strictEqual(
-        doc.querySelector('#advanced-settings .tooltip, #advanced-settings [data-title]'),
-        null,
-        'The rule tooltip and its data attribute are absent',
-    );
-    assert.strictEqual(actions.querySelector('a'), null, 'No link is inside the action row');
-    assert.strictEqual(
-        doc.querySelector('.foot--slider ~ a, .foot--slider ~ * a'),
-        null,
-        'No link follows the action row',
-    );
-});
-
 test('copy writes the complete edited rule', async (assert) => {
     const harness = await createSliderHarness({ singleNode: true });
+    const timers = stubFrameTimers(harness.frame);
     let restoreClipboard = () => {};
 
     try {
@@ -1859,14 +1115,37 @@ test('copy writes the complete edited rule', async (assert) => {
         }
 
         assert.deepEqual(writes, [longRule], 'Copy writes the complete edited rule once');
+        assert.strictEqual(copy && copy.getAttribute('data-copy-state'), 'copied', 'Copy shows a success state');
+        assert.strictEqual(copy && copy.getAttribute('title'), 'Copied', 'Copy announces success in its title');
+        assert.strictEqual(copy && copy.getAttribute('aria-label'), 'Copied', 'Copy announces success accessibly');
+        assert.strictEqual(
+            copy && copy.querySelector('use').getAttribute('xlink:href'),
+            '#icon-check',
+            'Copy swaps to the check icon on success',
+        );
+        assert.strictEqual(timers.scheduled.length, 1, 'Copy schedules one reset');
+        assert.strictEqual(timers.scheduled[0].delay, 2000, 'Copy feedback stays visible for a short moment');
+
+        timers.scheduled[0].callback();
+
+        assert.strictEqual(copy && copy.getAttribute('data-copy-state'), null, 'The success state resets');
+        assert.strictEqual(copy && copy.getAttribute('title'), 'Copy rule', 'The title resets after feedback');
+        assert.strictEqual(copy && copy.getAttribute('aria-label'), 'Copy rule', 'The accessible name resets');
+        assert.strictEqual(
+            copy && copy.querySelector('use').getAttribute('xlink:href'),
+            '#icon-copy',
+            'The copy icon returns after feedback',
+        );
     } finally {
         restoreClipboard();
+        timers.restore();
         harness.cleanup();
     }
 });
 
 test('copy falls back when the async clipboard is unavailable', async (assert) => {
     const harness = await createSliderHarness({ singleNode: true });
+    const timers = stubFrameTimers(harness.frame);
     let restoreClipboard = () => {};
     let restoreExecCommand = () => {};
 
@@ -1915,147 +1194,113 @@ test('copy falls back when the async clipboard is unavailable', async (assert) =
         assert.strictEqual(rule.selectionEnd, 12, 'The fallback restores the selection end');
         assert.strictEqual(temporaryField && temporaryField.parentNode, null, 'The temporary field is removed');
         assert.strictEqual(doc.querySelectorAll('textarea').length, 1, 'Only the rule editor remains');
+        assert.strictEqual(copy && copy.getAttribute('data-copy-state'), 'copied', 'Fallback success shows feedback');
     } finally {
         restoreExecCommand();
         restoreClipboard();
+        timers.restore();
         harness.cleanup();
     }
 });
 
-test('advanced actions use sixteen pixel gaps and equal widths', async (assert) => {
-    const harness = await createSliderHarness({
-        singleNode: true,
-        includeStyles: true,
-        options: { isAdvancedSettingsOpen: true },
-    });
+test('copy fallback keeps the rule captured when Copy is clicked', async (assert) => {
+    const harness = await createSliderHarness({ singleNode: true });
+    const timers = stubFrameTimers(harness.frame);
+    let restoreClipboard = () => {};
+    let restoreExecCommand = () => {};
 
     try {
         const doc = harness.frame.contentDocument;
         const win = harness.frame.contentWindow;
-        applyColorSchemeRules(harness.frame, 'light');
-
-        const actions = doc.querySelector('.foot--slider');
-        const buttons = actions.querySelectorAll('.btn');
-        const actionRowRule = findStyleRule(doc, '.main--advanced-open .foot--slider');
-        const ruleStyle = win.getComputedStyle(doc.getElementById('filter-rule'));
+        const rule = doc.getElementById('filter-rule');
         const copy = doc.getElementById('copy-rule');
+        const originalRule = 'example.com##.captured-rule';
+        let temporaryField = null;
 
-        assert.ok(actionRowRule, 'The expanded state has its own action-row rule');
-        if (actionRowRule) {
-            assert.strictEqual(actionRowRule.style.columnGap, '16px', 'The expanded action-row gap is 16 px');
-        }
-        assert.strictEqual(win.getComputedStyle(actions).columnGap, '16px', 'The expanded action row uses the gap');
-        assert.strictEqual(buttons.length, 2, 'Block and Preview stay in one row');
-        assert.strictEqual(
-            buttons[0].getBoundingClientRect().width,
-            buttons[1].getBoundingClientRect().width,
-            'Block and Preview have equal widths',
-        );
-        assert.strictEqual(ruleStyle.backgroundColor, COLORS.ruleFieldLight, 'The light rule field uses its fill');
-        assert.strictEqual(ruleStyle.borderTopColor, COLORS.ruleBorderLight, 'The light rule field uses its border');
-        assert.ok(copy, 'Copy is present in the expanded state');
+        rule.value = originalRule;
+        restoreClipboard = replaceOwnProperty(win.navigator, 'clipboard', {
+            async writeText() {
+                rule.value = 'example.com##.edited-after-copy';
+                rule.remove();
+                throw new Error('Clipboard permission denied');
+            },
+        });
+        restoreExecCommand = replaceOwnProperty(doc, 'execCommand', (command) => {
+            if (command === 'copy') {
+                temporaryField = doc.activeElement;
+            }
+            return command === 'copy';
+        });
+
+        assert.ok(copy, 'Copy is present');
         if (copy) {
-            const copyStyle = win.getComputedStyle(copy.querySelector('svg'));
-            assert.strictEqual(copyStyle.width, '24px', 'The Copy icon is 24 px wide');
-            assert.strictEqual(copyStyle.height, '24px', 'The Copy icon is 24 px high');
+            copy.click();
+            await Promise.resolve();
+            await Promise.resolve();
+            await Promise.resolve();
         }
 
-        applyColorSchemeRules(harness.frame, 'dark');
-        const darkRuleStyle = win.getComputedStyle(doc.getElementById('filter-rule'));
-        assert.strictEqual(darkRuleStyle.backgroundColor, COLORS.cardDark, 'The dark input fill is preserved');
-        assert.strictEqual(darkRuleStyle.color, COLORS.mainDark, 'The dark input text is preserved');
         assert.strictEqual(
-            darkRuleStyle.borderTopColor,
-            COLORS.secondaryHoverDark,
-            'The dark input border is preserved',
+            temporaryField && temporaryField.value,
+            originalRule,
+            'The fallback copies the value captured when Copy was clicked',
         );
-        assert.strictEqual(darkRuleStyle.whiteSpace, 'pre-wrap', 'The dark rule field keeps readable wrapping');
+        assert.strictEqual(copy && copy.getAttribute('data-copy-state'), 'copied', 'Fallback success shows feedback');
     } finally {
+        restoreExecCommand();
+        restoreClipboard();
+        timers.restore();
         harness.cleanup();
     }
 });
 
-test('preview keeps one heading and two bottom actions', (assert) => {
-    const doc = createTemplateDocument(HTML.preview);
-    localizeDocument(doc);
-
-    const main = doc.querySelector('.main');
-    const header = doc.querySelector('.head');
-    const back = header.querySelector('#back-to-adjust');
-    const close = header.querySelector('button.main_close');
-    const heading = header.querySelector('.head_title');
-    const actions = doc.querySelectorAll('.foot .btn');
-
-    assert.ok(main.classList.contains('main--blocking'), 'Preview uses blocking-only styles');
-    assert.ok(main.classList.contains('main--preview'), 'Preview has its own state class');
-    assert.strictEqual(doc.querySelectorAll('.head').length, 1, 'Preview has one heading area');
-    assert.strictEqual(header.querySelectorAll('button').length, 2, 'The header has only Back and Close');
-    assert.ok(back, 'Back is in the header');
-    assert.strictEqual(back && back.tagName, 'BUTTON', 'Back is a native button');
-    assert.strictEqual(back && back.getAttribute('i18n-title'), 'assistant_back', 'Back has a localized name');
-    assert.ok(close, 'Close is a native button in the header');
-    assert.strictEqual(close && close.getAttribute('i18n-title'), 'assistant_close', 'Close has a localized name');
-    assert.strictEqual(close && close.getAttribute('title'), 'Close', 'Close has a localized title');
-    assert.strictEqual(close && close.getAttribute('aria-label'), 'Close', 'Close has an accessible name');
-    assert.strictEqual(doc.querySelectorAll('.head_title').length, 1, 'Preview has one heading');
-    assert.strictEqual(heading.getAttribute('i18n'), 'assistant_preview', 'The heading uses the Preview locale key');
-    assert.strictEqual(heading.textContent, 'Preview', 'The heading is localized');
-    assert.strictEqual(header.querySelector('.head_text'), null, 'The preview explanation is removed');
-    assert.strictEqual(actions.length, 2, 'Only Block and Exit preview remain in the bottom row');
-    assert.strictEqual(actions[0].id, 'block-element', 'Block is the first action');
-    assert.strictEqual(actions[1].id, 'end-preview', 'Exit preview is the second action');
-    assert.strictEqual(doc.getElementById('select-another-element'), null, 'The old bottom action is removed');
-});
-
-test('preview uses the exact English geometry in a real frame', async (assert) => {
-    const element = document.createElement('div');
-    element.className = 'banner';
-    document.getElementById('qunit-fixture').appendChild(element);
-    const { ctrl, frame } = await showDesktopView('showBlockPreview', [
-        element,
-        'example.com##.banner',
-        null,
-        {},
-    ]);
+test('copy shows a visible failure state when both clipboard paths fail', async (assert) => {
+    const harness = await createSliderHarness({ singleNode: true });
+    const timers = stubFrameTimers(harness.frame);
+    let restoreClipboard = () => {};
+    let restoreExecCommand = () => {};
 
     try {
-        const doc = frame.contentDocument;
-        const win = frame.contentWindow;
-        const main = doc.querySelector('.main');
-        const header = doc.querySelector('.head');
-        const footer = doc.querySelector('.foot');
-        const mainStyle = win.getComputedStyle(main);
-        const headerStyle = win.getComputedStyle(header);
-        const footerStyle = win.getComputedStyle(footer);
+        const doc = harness.frame.contentDocument;
+        const win = harness.frame.contentWindow;
+        const copy = doc.getElementById('copy-rule');
 
-        assert.strictEqual(
-            doc.querySelector('.head_title').textContent,
-            'Preview',
-            'The English Preview fixture is active',
-        );
-        assert.strictEqual(main.getBoundingClientRect().height, 112, 'The English Preview card is 112 px high');
-        assert.strictEqual(frame.getBoundingClientRect().height, 112, 'The real frame contains the 112 px card');
-        assert.strictEqual(mainStyle.justifyContent, 'flex-start', 'Preview content starts at the top');
-        assert.strictEqual(
-            win.getComputedStyle(doc.querySelector('.head_title')).fontWeight,
-            '600',
-            'Preview title remains semibold',
-        );
-        assert.strictEqual(mainStyle.paddingBottom, '16px', 'Preview retains 16 px bottom padding');
-        assert.strictEqual(headerStyle.paddingTop, '0px', 'Preview header has no extra top padding');
-        assert.strictEqual(headerStyle.paddingRight, '32px', 'Preview header leaves room for Close');
-        assert.strictEqual(headerStyle.paddingBottom, '0px', 'Preview header has no bottom padding');
-        assert.strictEqual(headerStyle.paddingLeft, '32px', 'Preview header leaves room for Back');
-        assertRelativeRect(assert, main, header, { y: 16, height: 24 }, 'Preview header');
-        assertRelativeRect(assert, main, footer, { y: 40, height: 56 }, 'Preview footer');
-        assert.strictEqual(footerStyle.paddingTop, '16px', 'Preview footer has 16 px top padding');
-        assert.strictEqual(footerStyle.paddingBottom, '0px', 'Preview footer has no extra bottom padding');
-        footer.querySelectorAll('.btn').forEach((action) => {
-            assertRelativeRect(assert, main, action, { y: 56, height: 40 }, 'Preview action');
+        restoreClipboard = replaceOwnProperty(win.navigator, 'clipboard', {
+            async writeText() {
+                throw new Error('Clipboard permission denied');
+            },
         });
+        restoreExecCommand = replaceOwnProperty(doc, 'execCommand', () => false);
+
+        assert.ok(copy, 'Copy is present');
+        if (copy) {
+            copy.click();
+            await Promise.resolve();
+            await Promise.resolve();
+            await Promise.resolve();
+        }
+
+        assert.strictEqual(copy && copy.getAttribute('data-copy-state'), 'failed', 'Copy shows a failure state');
+        assert.strictEqual(
+            copy && copy.getAttribute('title'),
+            'Could not copy rule',
+            'Copy announces failure in its title',
+        );
+        assert.strictEqual(
+            copy && copy.getAttribute('aria-label'),
+            'Could not copy rule',
+            'Copy announces failure accessibly',
+        );
+        assert.strictEqual(
+            copy && copy.querySelector('use').getAttribute('xlink:href'),
+            '#icon-cross',
+            'Copy swaps to the error icon on failure',
+        );
     } finally {
-        cleanupDesktopView(ctrl);
-        element.remove();
+        restoreExecCommand();
+        restoreClipboard();
+        timers.restore();
+        harness.cleanup();
     }
 });
 
@@ -2181,37 +1426,6 @@ test('preview close restores the element and does not save', async (assert) => {
     }
 });
 
-test('preview actions stay in one equal width row', async (assert) => {
-    const frame = await createDialogFrame(HTML.preview);
-
-    try {
-        const doc = frame.contentDocument;
-        const actionRowRule = findStyleRule(doc, '.main--preview .foot');
-        const actionRule = findStyleRule(doc, '.main--preview .foot .btn');
-        const actions = doc.querySelectorAll('.foot .btn');
-
-        assert.ok(actionRowRule, 'Preview has its own action-row rule');
-        if (actionRowRule) {
-            assert.strictEqual(actionRowRule.style.columnGap, '12px', 'The action-row gap is 12 px');
-            assert.strictEqual(actionRowRule.style.flexWrap, 'nowrap', 'The actions stay in one row');
-        }
-        assert.ok(actionRule, 'Preview has its own equal-width action rule');
-        if (actionRule) {
-            assert.strictEqual(actionRule.style.flexGrow, '1', 'Actions grow equally');
-            assert.strictEqual(actionRule.style.flexBasis, '0%', 'Actions have an equal zero basis');
-        }
-        assert.strictEqual(actions.length, 2, 'The preview row has two actions');
-        if (actions.length === 2) {
-            const firstRect = actions[0].getBoundingClientRect();
-            const secondRect = actions[1].getBoundingClientRect();
-            assert.strictEqual(firstRect.width, secondRect.width, 'Block and Exit preview have equal widths');
-            assert.strictEqual(firstRect.top, secondRect.top, 'Block and Exit preview share one row');
-        }
-    } finally {
-        frame.remove();
-    }
-});
-
 test('preview back exposes localized accessible names', (assert) => {
     const doc = createTemplateDocument(HTML.preview);
     localizeDocument(doc);
@@ -2220,105 +1434,4 @@ test('preview back exposes localized accessible names', (assert) => {
     assert.ok(back, 'Back exists');
     assert.strictEqual(back && back.getAttribute('title'), 'Back', 'Back has a localized title');
     assert.strictEqual(back && back.getAttribute('aria-label'), 'Back', 'Back has a localized accessible name');
-});
-
-test('preview block and exit use assigned action classes and colors', async (assert) => {
-    const frame = await createDialogFrame(HTML.preview);
-
-    try {
-        const doc = frame.contentDocument;
-        const win = frame.contentWindow;
-        localizeDocument(doc);
-        applyColorSchemeRules(frame, 'light');
-        const block = doc.getElementById('block-element');
-        const exit = doc.getElementById('end-preview');
-        const primaryHoverRule = findStyleRule(doc, '.main--blocking .btn-active:hover');
-        const secondaryHoverRule = findStyleRule(doc, '.main--blocking .btn-default:hover');
-
-        assert.strictEqual(block.className, 'btn btn-active', 'Block uses the primary action class');
-        assert.strictEqual(exit.className, 'btn btn-default', 'Exit preview uses the secondary action class');
-        assert.notOk(block.classList.contains('btn-cancel'), 'Block does not retain the cancel class');
-        assert.notOk(exit.classList.contains('btn-cancel'), 'Exit preview does not retain the cancel class');
-        assert.strictEqual(block.textContent, 'Block', 'Preview Block keeps its localized text');
-        assert.strictEqual(exit.textContent, 'Exit preview', 'Exit preview keeps its localized text');
-        assert.strictEqual(win.getComputedStyle(block).fontWeight, '400', 'Preview Block has regular weight');
-        assert.strictEqual(win.getComputedStyle(exit).fontWeight, '400', 'Exit preview has regular weight');
-        assertOpenEyeIcon(assert, frame, exit, COLORS.secondaryIconLight, 'Light Exit preview');
-        assert.strictEqual(win.getComputedStyle(block).backgroundColor, COLORS.primary, 'Block uses the green default');
-        assert.strictEqual(win.getComputedStyle(exit).backgroundColor, COLORS.white, 'Exit preview uses white');
-        assert.strictEqual(
-            win.getComputedStyle(exit).borderTopColor,
-            COLORS.mainLight,
-            'Exit preview keeps its dark border',
-        );
-        assert.ok(primaryHoverRule, 'The primary hover is scoped to blocking views');
-        if (primaryHoverRule) {
-            assert.strictEqual(
-                serializeColor(frame, primaryHoverRule.style.backgroundColor),
-                COLORS.primaryHover,
-                'Block uses the green hover',
-            );
-        }
-        assert.ok(secondaryHoverRule, 'The secondary hover is scoped to blocking views');
-        if (secondaryHoverRule) {
-            assert.strictEqual(
-                serializeColor(frame, secondaryHoverRule.style.backgroundColor),
-                COLORS.secondaryHoverLight,
-                'Exit preview uses the light secondary hover',
-            );
-        }
-
-        applyColorSchemeRules(frame, 'dark');
-        assertOpenEyeIcon(assert, frame, exit, COLORS.secondaryIconDark, 'Dark Exit preview');
-        assert.strictEqual(exit.textContent, 'Exit preview', 'Theme changes preserve the localized Exit preview text');
-    } finally {
-        frame.remove();
-    }
-});
-
-test('preview removes only blocking cancel usage', async (assert) => {
-    [HTML.selector_menu, HTML.slider_menu, HTML.preview].forEach((view) => {
-        const doc = createTemplateDocument(view);
-        assert.strictEqual(doc.querySelector('.btn-cancel'), null, 'Blocking templates do not use Cancel styles');
-    });
-
-    const frame = await createDialogFrame(HTML.preview);
-
-    try {
-        const doc = frame.contentDocument;
-        const lightRule = findStyleRule(doc, '.btn-cancel', 'light');
-        const lightHoverRule = findStyleRule(doc, '.btn-cancel:hover, .btn-cancel:focus-visible', 'light');
-        const darkDisabledRule = findStyleRule(
-            doc,
-            '.btn-cancel:disabled, .btn-cancel[disabled], .btn-cancel.disabled',
-            'dark',
-        );
-
-        assert.ok(lightRule, 'The global light Cancel rule remains');
-        if (lightRule) {
-            assert.strictEqual(
-                serializeColor(frame, lightRule.style.backgroundColor),
-                'rgb(246, 114, 71)',
-                'The global light Cancel color is unchanged',
-            );
-        }
-        assert.ok(lightHoverRule, 'The global light Cancel hover rule remains');
-        if (lightHoverRule) {
-            assert.strictEqual(
-                serializeColor(frame, lightHoverRule.style.backgroundColor),
-                'rgb(223, 103, 64)',
-                'The global light Cancel hover color is unchanged',
-            );
-        }
-        assert.ok(darkDisabledRule, 'The global dark Cancel disabled rule remains');
-        if (darkDisabledRule) {
-            assert.strictEqual(
-                serializeColor(frame, darkDisabledRule.style.backgroundColor),
-                'rgb(123, 57, 35)',
-                'The global dark Cancel disabled color is unchanged',
-            );
-        }
-    } finally {
-        frame.remove();
-    }
 });

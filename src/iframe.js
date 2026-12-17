@@ -13,7 +13,7 @@ import settings from './settings';
 import gm from './gm';
 import uiValidationUtils from './utils/ui-validation-utils';
 import selector from './adguard-selector';
-import uiUtils from './utils/ui-utils';
+import uiUtils, { setupDialogAccessibility } from './utils/ui-utils';
 import { localizeDocument } from './localization';
 import adguardRulesConstructor from './adguard-rules-constructor';
 
@@ -260,6 +260,7 @@ function IframeController() {
             view.appendChild(stylesElement);
             appendContent(view);
             localizeDocument(iframe.contentDocument);
+            setupDialogAccessibility(iframe.contentDocument);
             if (!options) {
                 // eslint-disable-next-line no-param-reassign
                 options = {};

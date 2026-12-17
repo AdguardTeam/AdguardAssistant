@@ -31,20 +31,8 @@
     "assistant_select_element": {
         "message": "Blokker et element"
     },
-    "assistant_select_element_ext": {
-        "message": "Klikk på et element du vil blokkere. AdGuard vil lage en brukerregel for den"
-    },
     "assistant_select_element_cancel": {
         "message": "Avbryt"
-    },
-    "assistant_block_element": {
-        "message": "Blokker et element"
-    },
-    "assistant_block_element_explain": {
-        "message": "Opprette en blokkeringsregel for elementer"
-    },
-    "assistant_slider_explain": {
-        "message": "Flytt glidebryteren for å justere størrelsen på rammen"
     },
     "assistant_extended_settings": {
         "message": "Avanserte innstillinger"
@@ -58,9 +46,6 @@
     "assistant_block_similar": {
         "message": "Blokker lignende"
     },
-    "assistant_another_element": {
-        "message": "Velg et annet element"
-    },
     "assistant_preview": {
         "message": "Forhåndsvisning"
     },
@@ -69,12 +54,6 @@
     },
     "assistant_settings": {
         "message": "Assistentinnstillinger"
-    },
-    "assistant_preview_header": {
-        "message": "Forhåndsvis blokkert element"
-    },
-    "assistant_preview_header_info": {
-        "message": "Sjekk om elementet er blokkert riktig"
     },
     "assistant_preview_end": {
         "message": "Avslutt forhåndsvisning"

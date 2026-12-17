@@ -33,9 +33,6 @@
     "assistant_select_element_cancel": {
         "message": "الغاء"
     },
-    "assistant_block_element": {
-        "message": "حظر العنصر"
-    },
     "assistant_extended_settings": {
         "message": "إعدادات متقدمة"
     },
@@ -47,9 +44,6 @@
     },
     "assistant_block_similar": {
         "message": "حظر عنصر مما ثل"
-    },
-    "assistant_another_element": {
-        "message": "حدد عنصرًا مختلفًا"
     },
     "assistant_preview": {
         "message": "المعاينه"

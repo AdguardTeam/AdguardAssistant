@@ -358,4 +358,41 @@ function UIUtils() {
 
 const uiUtils = new UIUtils();
 
+const DIALOG_LABEL_SELECTOR = '.head_title, .main-popup__title, .old-head_title, .menu-head_title';
+
+/**
+ * Marks the main view container as a labelled modal dialog and moves focus into it.
+ *
+ * @param {Document} doc Dialog document.
+ * @param {Object} [options] Accessibility options.
+ * @param {string} [options.label] Accessible name when the view has no heading.
+ * @returns {void}
+ */
+export const setupDialogAccessibility = (doc, options = {}) => {
+    const main = doc.querySelector('.main');
+    if (!main || main.getAttribute('role') === 'status') {
+        return;
+    }
+
+    main.setAttribute('role', 'dialog');
+    main.setAttribute('aria-modal', 'true');
+    if (!main.hasAttribute('tabindex')) {
+        main.setAttribute('tabindex', '-1');
+    }
+
+    if (!main.hasAttribute('aria-label') && !main.hasAttribute('aria-labelledby')) {
+        const heading = main.querySelector(DIALOG_LABEL_SELECTOR);
+        if (heading) {
+            if (!heading.id) {
+                heading.id = 'adguard-dialog-title';
+            }
+            main.setAttribute('aria-labelledby', heading.id);
+        } else if (options.label) {
+            main.setAttribute('aria-label', options.label);
+        }
+    }
+
+    main.focus({ preventScroll: true });
+};
+
 export default uiUtils;

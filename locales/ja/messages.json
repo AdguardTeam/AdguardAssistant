@@ -31,20 +31,8 @@
     "assistant_select_element": {
         "message": "手動で要素をブロック"
     },
-    "assistant_select_element_ext": {
-        "message": "ブロックしたい要素をクリックしてください。AdGuardがその要素に対してユーザールールを作成します。"
-    },
     "assistant_select_element_cancel": {
         "message": "キャンセル"
-    },
-    "assistant_block_element": {
-        "message": "手動で要素をブロック"
-    },
-    "assistant_block_element_explain": {
-        "message": "要素のブロックルールを作成します。"
-    },
-    "assistant_slider_explain": {
-        "message": "スライダーを移動してフレームのサイズを調整してください："
     },
     "assistant_extended_settings": {
         "message": "高度な設定"
@@ -58,9 +46,6 @@
     "assistant_block_similar": {
         "message": "類似項目をブロック"
     },
-    "assistant_another_element": {
-        "message": "他の要素を選択"
-    },
     "assistant_preview": {
         "message": "プレビュー"
     },
@@ -69,12 +54,6 @@
     },
     "assistant_settings": {
         "message": "アシスタントの設定"
-    },
-    "assistant_preview_header": {
-        "message": "要素ブロック後の画面プレビューを確認する"
-    },
-    "assistant_preview_header_info": {
-        "message": "画面プレビューで要素が思い通りにブロックされているかを確認してください。"
     },
     "assistant_preview_end": {
         "message": "プレビューを終了"
@@ -129,5 +108,50 @@
     },
     "settings_save": {
         "message": "設定を保存"
+    },
+    "assistant_select_element_title": {
+        "message": "ブロックする要素をクリックしてください"
+    },
+    "assistant_select_element_hint": {
+        "message": "AdGuard がその要素のユーザールールを作成します"
+    },
+    "assistant_back": {
+        "message": "戻る"
+    },
+    "assistant_close": {
+        "message": "閉じる"
+    },
+    "assistant_reduce": {
+        "message": "縮小"
+    },
+    "assistant_expand": {
+        "message": "拡大"
+    },
+    "assistant_confirm": {
+        "message": "確認"
+    },
+    "assistant_mobile_selection_hint": {
+        "message": "ブロックする要素をタップしてください"
+    },
+    "assistant_block_area": {
+        "message": "ブロックする領域を選択してください"
+    },
+    "assistant_copy_rule": {
+        "message": "ルールをコピー"
+    },
+    "assistant_copied": {
+        "message": "コピーしました"
+    },
+    "assistant_copy_failed": {
+        "message": "ルールをコピーできませんでした"
+    },
+    "assistant_rule": {
+        "message": "ブロックルール"
+    },
+    "assistant_slider_min": {
+        "message": "最小"
+    },
+    "assistant_slider_max": {
+        "message": "最大"
     }
 }

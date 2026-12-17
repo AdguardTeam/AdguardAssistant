@@ -31,20 +31,8 @@
     "assistant_select_element": {
         "message": "Chặn một thành phần"
     },
-    "assistant_select_element_ext": {
-        "message": "Nhấp vào phần tử bạn muốn chặn. AdGuard sẽ tạo quy tắc người dùng cho phần tử đó"
-    },
     "assistant_select_element_cancel": {
         "message": "Hủy bỏ"
-    },
-    "assistant_block_element": {
-        "message": "Chặn một thành phần"
-    },
-    "assistant_block_element_explain": {
-        "message": "Tạo một quy tắc chặn yếu tố"
-    },
-    "assistant_slider_explain": {
-        "message": "Di chuyển thanh trượt để điều chỉnh kích thước của khung"
     },
     "assistant_extended_settings": {
         "message": "Cài đặt nâng cao"
@@ -58,9 +46,6 @@
     "assistant_block_similar": {
         "message": "Chặn tương tự"
     },
-    "assistant_another_element": {
-        "message": "Chọn một phần tử khác"
-    },
     "assistant_preview": {
         "message": "Xem trước"
     },
@@ -69,12 +54,6 @@
     },
     "assistant_settings": {
         "message": "Cài đặt trợ lý"
-    },
-    "assistant_preview_header": {
-        "message": "Xem trước yếu tố đã bị chặn"
-    },
-    "assistant_preview_header_info": {
-        "message": "Kiểm tra xem phần tử có bị chặn đúng không"
     },
     "assistant_preview_end": {
         "message": "Thoát xem trước"

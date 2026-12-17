@@ -31,20 +31,8 @@
     "assistant_select_element": {
         "message": "ปิดกั้นองค์ประกอบ"
     },
-    "assistant_select_element_ext": {
-        "message": "คลิกองค์ประกอบที่คุณต้องการบล็อก AdGuard จะสร้างกฎผู้ใช้สำหรับมัน"
-    },
     "assistant_select_element_cancel": {
         "message": "ยกเลิก"
-    },
-    "assistant_block_element": {
-        "message": "ปิดกั้นองค์ประกอบ"
-    },
-    "assistant_block_element_explain": {
-        "message": "สร้างกฎการปิดกั้นองค์ประกอบ"
-    },
-    "assistant_slider_explain": {
-        "message": "เลื่อนสไลด์เพื่อปรับขนาดของกรอบ"
     },
     "assistant_extended_settings": {
         "message": "การตั้งค่าขั้นสูง"
@@ -58,9 +46,6 @@
     "assistant_block_similar": {
         "message": "ปิดกั้นที่คล้ายกัน"
     },
-    "assistant_another_element": {
-        "message": "เลือกองค์ประกอบที่แตกต่าง"
-    },
     "assistant_preview": {
         "message": "ดูตัวอย่าง"
     },
@@ -69,12 +54,6 @@
     },
     "assistant_settings": {
         "message": "ตั้งค่าการช่วยเหลือ"
-    },
-    "assistant_preview_header": {
-        "message": "ดูตัวอย่างองค์ประกอบที่ถูกบล็อค"
-    },
-    "assistant_preview_header_info": {
-        "message": "ตรวจสอบว่าองค์ประกอบถูกบล็อคอย่างถูกต้องหรือไม่"
     },
     "assistant_preview_end": {
         "message": "ออกจากตัวอย่าง"

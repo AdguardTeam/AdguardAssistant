@@ -31,20 +31,8 @@
     "assistant_select_element": {
         "message": "Blokovat prvek"
     },
-    "assistant_select_element_ext": {
-        "message": "Klikněte na prvek, který chcete blokovat. AdGuard pro něj vytvoří uživatelské pravidlo"
-    },
     "assistant_select_element_cancel": {
         "message": "Zrušit"
-    },
-    "assistant_block_element": {
-        "message": "Blokovat prvek"
-    },
-    "assistant_block_element_explain": {
-        "message": "Vytvořte pravidlo blokování prvku"
-    },
-    "assistant_slider_explain": {
-        "message": "Posunutím posuvníku upravíte velikost rámečku"
     },
     "assistant_extended_settings": {
         "message": "Pokročilá nastavení"
@@ -58,9 +46,6 @@
     "assistant_block_similar": {
         "message": "Blokovat podobné"
     },
-    "assistant_another_element": {
-        "message": "Vyber jiný prvek"
-    },
     "assistant_preview": {
         "message": "Náhled"
     },
@@ -69,12 +54,6 @@
     },
     "assistant_settings": {
         "message": "Nastavení asistenta"
-    },
-    "assistant_preview_header": {
-        "message": "Náhled blokovaného prvku"
-    },
-    "assistant_preview_header_info": {
-        "message": "Zkontrolujte, zda je prvek správně zablokován"
     },
     "assistant_preview_end": {
         "message": "Ukončit náhled"

@@ -37,9 +37,6 @@
     "assistant_select_element_hint": {
         "message": "AdGuard will create a user rule for it"
     },
-    "assistant_select_element_ext": {
-        "message": "Click an element you want to block. AdGuard will create a user rule for it"
-    },
     "assistant_select_element_cancel": {
         "message": "Cancel"
     },
@@ -61,23 +58,29 @@
     "assistant_mobile_selection_hint": {
         "message": "Tap an element to block"
     },
-    "assistant_block_element": {
-        "message": "Block an element"
-    },
     "assistant_block_area": {
         "message": "Select an area to block"
-    },
-    "assistant_block_element_explain": {
-        "message": "Create an element blocking rule"
-    },
-    "assistant_slider_explain": {
-        "message": "Move the slider to adjust the size of the frame"
     },
     "assistant_extended_settings": {
         "message": "Advanced settings"
     },
     "assistant_copy_rule": {
         "message": "Copy rule"
+    },
+    "assistant_copied": {
+        "message": "Copied"
+    },
+    "assistant_copy_failed": {
+        "message": "Could not copy rule"
+    },
+    "assistant_rule": {
+        "message": "Blocking rule"
+    },
+    "assistant_slider_min": {
+        "message": "Min"
+    },
+    "assistant_slider_max": {
+        "message": "Max"
     },
     "assistant_apply_rule_to_all_sites": {
         "message": "Apply the rule to all websites"
@@ -88,9 +91,6 @@
     "assistant_block_similar": {
         "message": "Block similar"
     },
-    "assistant_another_element": {
-        "message": "Select a different element"
-    },
     "assistant_preview": {
         "message": "Preview"
     },
@@ -99,12 +99,6 @@
     },
     "assistant_settings": {
         "message": "Assistant settings"
-    },
-    "assistant_preview_header": {
-        "message": "Preview blocked element"
-    },
-    "assistant_preview_header_info": {
-        "message": "Check if the element is blocked correctly"
     },
     "assistant_preview_end": {
         "message": "Exit preview"

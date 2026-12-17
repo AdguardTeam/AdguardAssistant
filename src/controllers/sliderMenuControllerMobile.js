@@ -107,7 +107,7 @@ export default function SliderMenuControllerMobile(addRule, iframe) {
 
     const bindEvents = () => {
         const menuEvents = {
-            '.adg-close': iframeCtrl.removeIframe,
+            '.adg-close': iframeCtrl.showSelectorMenu,
             '.adg-preview': showPreview,
             '.adg-accept': blockElement,
             '.adg-plus': plus,

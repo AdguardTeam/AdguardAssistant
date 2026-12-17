@@ -31,20 +31,8 @@
     "assistant_select_element": {
         "message": "拦截元素"
     },
-    "assistant_select_element_ext": {
-        "message": "点击想要拦截的元素。AdGuard 将创建一条用户规则。"
-    },
     "assistant_select_element_cancel": {
         "message": "取消"
-    },
-    "assistant_block_element": {
-        "message": "拦截元素"
-    },
-    "assistant_block_element_explain": {
-        "message": "创建元素拦截规则"
-    },
-    "assistant_slider_explain": {
-        "message": "移动滑块以调整框架大小"
     },
     "assistant_extended_settings": {
         "message": "高级设置"
@@ -58,9 +46,6 @@
     "assistant_block_similar": {
         "message": "拦截类似元素"
     },
-    "assistant_another_element": {
-        "message": "选择其它元素"
-    },
     "assistant_preview": {
         "message": "预览"
     },
@@ -69,12 +54,6 @@
     },
     "assistant_settings": {
         "message": "AdGuard 助手设置"
-    },
-    "assistant_preview_header": {
-        "message": "预览已拦截元素"
-    },
-    "assistant_preview_header_info": {
-        "message": "检查该元素是否被正确拦截"
     },
     "assistant_preview_end": {
         "message": "退出预览"
@@ -129,5 +108,50 @@
     },
     "settings_save": {
         "message": "保存更改"
+    },
+    "assistant_select_element_title": {
+        "message": "点击您想要屏蔽的元素"
+    },
+    "assistant_select_element_hint": {
+        "message": "AdGuard 将为其创建用户规则"
+    },
+    "assistant_back": {
+        "message": "返回"
+    },
+    "assistant_close": {
+        "message": "关闭"
+    },
+    "assistant_reduce": {
+        "message": "缩小"
+    },
+    "assistant_expand": {
+        "message": "扩大"
+    },
+    "assistant_confirm": {
+        "message": "确认"
+    },
+    "assistant_mobile_selection_hint": {
+        "message": "点击要屏蔽的元素"
+    },
+    "assistant_block_area": {
+        "message": "选择要屏蔽的区域"
+    },
+    "assistant_copy_rule": {
+        "message": "复制规则"
+    },
+    "assistant_copied": {
+        "message": "已复制"
+    },
+    "assistant_copy_failed": {
+        "message": "无法复制规则"
+    },
+    "assistant_rule": {
+        "message": "屏蔽规则"
+    },
+    "assistant_slider_min": {
+        "message": "最小"
+    },
+    "assistant_slider_max": {
+        "message": "最大"
     }
 }

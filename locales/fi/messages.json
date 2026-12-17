@@ -31,20 +31,8 @@
     "assistant_select_element": {
         "message": "Estä elementti"
     },
-    "assistant_select_element_ext": {
-        "message": "Klikkaa elementtiä, jonka haluat estää. AdGuard luo sille käyttäjäsäännön"
-    },
     "assistant_select_element_cancel": {
         "message": "Peruuta"
-    },
-    "assistant_block_element": {
-        "message": "Estä elementti"
-    },
-    "assistant_block_element_explain": {
-        "message": "Luo elementin estämissääntö"
-    },
-    "assistant_slider_explain": {
-        "message": "Säädä kehyksen kokoa siirtämällä liukusäädintä"
     },
     "assistant_extended_settings": {
         "message": "Lisäasetukset"
@@ -58,9 +46,6 @@
     "assistant_block_similar": {
         "message": "Estä samankaltaiset"
     },
-    "assistant_another_element": {
-        "message": "Valitse eri elementti"
-    },
     "assistant_preview": {
         "message": "Esikatselu"
     },
@@ -69,12 +54,6 @@
     },
     "assistant_settings": {
         "message": "Apurin asetukset"
-    },
-    "assistant_preview_header": {
-        "message": "Esikatselu estetty elementti"
-    },
-    "assistant_preview_header_info": {
-        "message": "Tarkista, onko elementti lukittu oikein"
     },
     "assistant_preview_end": {
         "message": "Sulje esikatselu"

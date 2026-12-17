@@ -31,20 +31,8 @@
     "assistant_select_element": {
         "message": "Bir öğeyi engelle"
     },
-    "assistant_select_element_ext": {
-        "message": "Engellemek istediğiniz bir öğeye tıklayın. AdGuard bunun için bir kullanıcı kuralı oluşturur"
-    },
     "assistant_select_element_cancel": {
         "message": "İptal"
-    },
-    "assistant_block_element": {
-        "message": "Bir öğeyi engelle"
-    },
-    "assistant_block_element_explain": {
-        "message": "Öğe engelleme kuralı oluşturun"
-    },
-    "assistant_slider_explain": {
-        "message": "Çerçevenin boyutunu ayarlamak için kaydırıcıyı hareket ettirin"
     },
     "assistant_extended_settings": {
         "message": "Gelişmiş ayarlar"
@@ -58,9 +46,6 @@
     "assistant_block_similar": {
         "message": "Benzerlerini engelle"
     },
-    "assistant_another_element": {
-        "message": "Farklı bir öğe seç"
-    },
     "assistant_preview": {
         "message": "Önizleme"
     },
@@ -69,12 +54,6 @@
     },
     "assistant_settings": {
         "message": "Asistan ayarları"
-    },
-    "assistant_preview_header": {
-        "message": "Engellenen öğeyi önizleyin"
-    },
-    "assistant_preview_header_info": {
-        "message": "Öğenin doğru şekilde engellenip engellenmediğini kontrol edin"
     },
     "assistant_preview_end": {
         "message": "Önizlemeden çık"

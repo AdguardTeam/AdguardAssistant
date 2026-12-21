@@ -695,6 +695,44 @@ test('mobile close returns to Start without saving', async (assert) => {
     }
 });
 
+test('leaving the slider menu removes its orientation change handler', async (assert) => {
+    const { ctrl, frame } = await showMobileStart();
+    const restoreAddRule = replaceOwnProperty(ioc.dependencies, 'addRule', () => {});
+    const parent = document.createElement('div');
+    const element = document.createElement('div');
+    parent.appendChild(element);
+    document.getElementById('qunit-fixture').appendChild(parent);
+
+    try {
+        selector.init(() => {});
+        const sliderShown = new Promise((resolve) => {
+            ctrl.onShowMenuItem.attach(resolve);
+        });
+        ctrl.showSliderMenu(element);
+        await sliderShown;
+
+        assert.ok(frame.contentDocument.querySelector('.main-menu'), 'The slider menu is shown');
+
+        const startShown = new Promise((resolve) => {
+            ctrl.onShowMenuItem.attach(resolve);
+        });
+        frame.contentDocument.querySelector('.adg-close').click();
+        await startShown;
+
+        assert.ok(frame.contentDocument.querySelector('.main-popup'), 'Close returns to Start');
+        assert.strictEqual(frame.style.display, 'block', 'Start is visible');
+
+        window.dispatchEvent(new Event('orientationchange'));
+
+        assert.strictEqual(frame.style.display, 'block', 'Orientation change keeps Start visible');
+        assert.ok(frame.contentDocument.querySelector('.main-popup'), 'Start stays mounted after orientation change');
+    } finally {
+        cleanupMobileView(ctrl);
+        restoreAddRule();
+        parent.remove();
+    }
+});
+
 test('selected element replaces the hint with the persistent toolbar', async (assert) => {
     const { ctrl, frame, closedRoot } = await showMobileStart();
     const timers = stubFrameTimers(frame);

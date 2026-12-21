@@ -284,6 +284,9 @@ export default function IframeControllerMobile() {
     };
 
     const showSelectorMenu = () => {
+        // The slider menu registers this handler for orientation changes, so
+        // remove it when returning to Start to avoid hiding the popup later.
+        window.removeEventListener('orientationchange', showSelectorMenu);
         hideIframe();
         selector.close();
         const styles = {
